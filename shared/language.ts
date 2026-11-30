@@ -1,7 +1,7 @@
-// 素裁 PrimalCut 全端（公开官网、对比页、/app 工具工作台、错误页）共享的 8 语言标识符、归一化、回退链与单遍模板引擎。
+// 素裁 PrimalCut 全端（公开官网、对比页、/app 工具工作台、错误页）共享的 10 语言标识符、归一化、回退链与单遍模板引擎。
 // 纯函数、零外部依赖：供服务端、客户端组件与裸 Node 单测直接导入。
 
-export const LANGUAGES = ['en', 'ja', 'zh-CN', 'zh-TW', 'ko', 'de', 'fr', 'es'] as const
+export const LANGUAGES = ['en', 'de', 'es', 'fr', 'pt-BR', 'ru', 'ja', 'ko', 'zh-CN', 'zh-TW'] as const
 export type Language = (typeof LANGUAGES)[number]
 export type LanguagePreference = 'auto' | Language
 
@@ -9,32 +9,23 @@ export const DEFAULT_FALLBACK_LANGUAGE: Language = 'en'
 
 export const LANGUAGE_LABELS: Readonly<Record<Language, string>> = {
   'en': 'English',
+  'de': 'Deutsch',
+  'es': 'Español',
+  'fr': 'Français',
+  'pt-BR': 'Português',
+  'ru': 'Русский',
   'ja': '日本語',
+  'ko': '한국어',
   'zh-CN': '简体中文',
   'zh-TW': '繁體中文',
-  'ko': '한국어',
-  'de': 'Deutsch',
-  'fr': 'Français',
-  'es': 'Español',
-}
-
-export const LANGUAGE_SHORT_BADGES: Readonly<Record<Language, string>> = {
-  'en': 'EN',
-  'ja': 'JA',
-  'zh-CN': '简',
-  'zh-TW': '繁',
-  'ko': 'KO',
-  'de': 'DE',
-  'fr': 'FR',
-  'es': 'ES',
 }
 
 /** 仅区分单复数的语言启用 `*One` 兄弟键；`zh-CN`、`zh-TW`、`ja`、`ko` 不写 `*One` 键。 */
-export const PLURAL_ONE_LANGUAGES: ReadonlySet<Language> = new Set<Language>(['en', 'de', 'fr', 'es'])
+export const PLURAL_ONE_LANGUAGES: ReadonlySet<Language> = new Set<Language>(['en', 'de', 'es', 'fr', 'pt-BR', 'ru'])
 
 /**
  * 品牌产品名铁律：中文名「素裁」仅在 `zh-CN` 与 `zh-TW` 中使用，
- * 其余 6 门外语（含 `ja`、`ko`）一律使用拉丁原名 `PrimalCut`，零音译。
+ * 其余 8 门外语（含 `ja`、`ko`）一律使用拉丁原名 `PrimalCut`，零音译。
  */
 export function productNameFor(language: Language): string {
   if (language === 'zh-CN' || language === 'zh-TW') return '素裁'
@@ -49,7 +40,9 @@ export function isLanguage(value: unknown): value is Language {
  * 变体归一化规则（对齐 LOCALIZATION_SPEC.md §三.1）：
  * 1. `zh-TW`、`zh-HK`、`zh-MO` 及所有 `zh-Hant*` -> `zh-TW`
  * 2. `zh`、`zh-CN`、`zh-SG` 及其他 `zh-*` -> `zh-CN`
- * 3. 其余带地区后缀的代码按主语言前缀匹配已支持列表（`en`、`ja`、`ko`、`de`、`fr`、`es`）
+ * 3. `pt`、`pt-BR`、`pt-PT` 及其他 `pt-*` -> `pt-BR`
+ * 4. `ru` 及所有 `ru-*` -> `ru`
+ * 5. 其余带地区后缀的代码按主语言前缀匹配已支持列表
  */
 export function normalizeLanguage(value: unknown): Language | null {
   if (typeof value !== 'string') return null
@@ -57,8 +50,10 @@ export function normalizeLanguage(value: unknown): Language | null {
   if (!clean) return null
   if (/^zh-(tw|hk|mo|hant)(?:-|$)/.test(clean)) return 'zh-TW'
   if (clean === 'zh' || clean.startsWith('zh-')) return 'zh-CN'
+  if (clean === 'pt' || clean.startsWith('pt-')) return 'pt-BR'
+  if (clean === 'ru' || clean.startsWith('ru-')) return 'ru'
   for (const locale of LANGUAGES) {
-    if (locale === 'zh-CN' || locale === 'zh-TW') continue
+    if (locale === 'zh-CN' || locale === 'zh-TW' || locale === 'pt-BR' || locale === 'ru') continue
     const lower = locale.toLowerCase()
     if (clean === lower || clean.startsWith(`${lower}-`)) return locale
   }
@@ -73,7 +68,7 @@ export function normalizeLanguagePreference(value: unknown): LanguagePreference 
 }
 
 /**
- * 解析系统/浏览器语言候选列表；若用户系统语言不在支持列表中（如阿拉伯语、泰语、俄语），
+ * 解析系统/浏览器语言候选列表；若用户系统语言不在支持列表中（如阿拉伯语、泰语），
  * 统一回退到 `en`（English），绝不给未知语种用户回退中文。
  */
 export function resolveSystemLanguage(
@@ -141,30 +136,6 @@ export function resolveLanguage(
   const forced = normalizeLanguage(envOverride) ?? readEnvLanguageCookie(cookie)
   if (forced) return forced
   return readLanguageCookie(cookie) ?? resolveSystemLanguage(accepted)
-}
-
-const TIME_ZONES: ReadonlyArray<[Language, RegExp]> = [
-  ['ja', /^Asia\/Tokyo$/],
-  ['ko', /^Asia\/Seoul$/],
-  ['zh-TW', /^Asia\/(Taipei|Hong_Kong|Macau)$/],
-  ['zh-CN', /^Asia\/(Shanghai|Chongqing|Harbin|Urumqi)$/],
-  ['de', /^Europe\/(Berlin|Busingen|Vienna|Zurich|Vaduz)$/],
-  ['fr', /^Europe\/(Paris|Monaco)$/],
-  ['es', /^(Europe\/Madrid|Atlantic\/Canary|America\/(Mexico_City|Monterrey|Cancun|Merida|Tijuana|Bogota|Lima|Santiago|Caracas|La_Paz|Montevideo|Asuncion|Guayaquil|Havana|Panama|Guatemala|Costa_Rica|El_Salvador|Tegucigalpa|Managua|Santo_Domingo|Argentina\/.+))$/],
-]
-
-export function timeZoneLocale(zone: string | null | undefined): Language | null {
-  return TIME_ZONES.find(([, pattern]) => pattern.test(zone ?? ''))?.[0] ?? null
-}
-
-/**
- * 官网语言下拉框智能置顶（`orderLocales`）：
- * 将 `navigator.languages` 与时区推断语言排到列表最前面，其余保持标准 8 语顺序；
- * 禁止按当前选中语言动态重排，保证点击切换时选项不跳动。
- */
-export function orderLocales(tags: ReadonlyArray<string | null | undefined>): Language[] {
-  const wanted = tags.map(normalizeLanguage).filter((loc): loc is Language => loc !== null)
-  return [...new Set([...wanted, ...LANGUAGES])]
 }
 
 /** 单遍替换 `{name}` 具名占位符，避免动态值中自带 `{...}` 被二次误解析。 */

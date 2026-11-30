@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from '~/composables/useI18n'
 import type { Language } from '~~/shared/language'
+import LocaleSelect from './LocaleSelect.vue'
 import UiIcon from './UiIcon.vue'
 
 const props = withDefaults(
@@ -25,12 +26,7 @@ const emit = defineEmits<{
   'update:pngPreset': [value: 'extension' | 'macos']
 }>()
 
-const { t, languagePreference, setLanguage, availableLanguages } = useI18n(() => props.locale)
-
-const handleLanguageChange = (e: Event) => {
-  const val = (e.target as HTMLSelectElement).value
-  setLanguage(val)
-}
+const { t } = useI18n(() => props.locale)
 </script>
 
 <template>
@@ -59,28 +55,16 @@ const handleLanguageChange = (e: Event) => {
         <div class="mt-5 space-y-5">
           <!-- Language preference (in workbench / tool settings) -->
           <div v-if="props.allowLanguageSetting" class="space-y-2">
-            <label for="primalcut-settings-lang" class="block text-xs font-medium text-slate-700">
+            <div class="block text-xs font-medium text-slate-700">
               {{ t('settings.languageLabel') }}
-            </label>
-            <div class="relative">
-              <UiIcon name="globe" :size="14" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400" />
-              <select
-                id="primalcut-settings-lang"
-                :value="languagePreference"
-                class="h-10 w-full appearance-none rounded-xl border border-slate-200 bg-white pr-8 pl-9 text-sm text-slate-800 outline-none transition-colors focus:border-slate-500"
-                @change="handleLanguageChange"
-              >
-                <option
-                  v-for="opt in availableLanguages"
-                  :key="opt.code"
-                  :value="opt.code"
-                  :lang="opt.lang"
-                >
-                  {{ opt.name }}
-                </option>
-              </select>
-              <UiIcon name="chevron-down" :size="14" class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-slate-400" />
             </div>
+            <LocaleSelect
+              include-auto
+              variant="field"
+              full-width
+              :locale="props.locale"
+              :label="t('settings.languageLabel')"
+            />
             <p class="text-xs leading-5 text-slate-500">{{ t('settings.languageHint') }}</p>
           </div>
 
