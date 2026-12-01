@@ -173,6 +173,7 @@ export function resolveCatalogMessage(
   path: string,
   params?: Readonly<Record<string, string | number | null | undefined>>,
 ): string {
+  if (!Object.hasOwn(catalogs, language)) language = DEFAULT_FALLBACK_LANGUAGE
   const trySingular = Boolean(params && Number(params.count) === 1 && PLURAL_ONE_LANGUAGES.has(language))
   const singularPath = `${path}One`
 

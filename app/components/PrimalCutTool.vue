@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import JSZip from 'jszip'
-import { Buffer } from 'buffer'
-// @ts-ignore
-import UZIP from 'png2icons/lib/UZIP'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { exportIcon } from '~~/utils/icon-export'
+import IconPresetOptions from './IconPresetOptions.vue'
 import { downloadBlob } from '~~/utils/file'
 import { useI18n } from '~/composables/useI18n'
 import type { Language } from '~~/shared/language'
@@ -30,9 +28,6 @@ const props = withDefaults(
 )
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024
-const EXTENSION_SIZES = [16, 48, 128] as const
-const MACOS_APPICON_SIZES = [16, 32, 64, 128, 256, 512, 1024] as const
-
 const { t, currentLang } = useI18n(() => props.locale)
 
 const file = ref<File | null>(null)
@@ -46,7 +41,6 @@ const showOptions = ref(false)
 const useRoundedCorners = ref(true)
 const useSafePadding = ref(true)
 const pngPreset = ref<'extension' | 'macos'>('extension')
-const specViewMode = ref<'grid' | 'list'>('grid')
 const showSettings = ref(false)
 
 const isDragging = ref(false)
@@ -67,58 +61,48 @@ const formatNumber = (val: number, digits = 1) => {
   }
 }
 
-const activePngSizes = computed<readonly number[]>(() =>
-  pngPreset.value === 'macos' ? MACOS_APPICON_SIZES : EXTENSION_SIZES,
-)
+let bitmap: ImageBitmap | null = null
+let selection = 0
+const lifetime = new AbortController()
 
-const activePngFileCount = computed(() =>
-  pngPreset.value === 'macos' ? MACOS_APPICON_SIZES.length : EXTENSION_SIZES.length + 1,
-)
-
-const targetSpecTags = computed<string[]>(() => {
-  if (conversionType.value === 'icns') {
-    const tags = ['ICNS', useSafePadding.value ? '1264 × 1264 px' : '1024 × 1024 px']
-    if (useRoundedCorners.value) tags.push('22.37%')
-    tags.push('Bicubic')
-    return tags
-  }
-  const sizeTags = activePngSizes.value.map((s) => `${s} × ${s} px`)
-  return pngPreset.value === 'extension' ? ['icon.png', ...sizeTags] : sizeTags
-})
-
-const inspectImageDimensions = (selected: File) => {
-  const objectUrl = URL.createObjectURL(selected)
-  const img = new Image()
-  img.onload = () => {
-    fileDimensions.value = { width: img.naturalWidth || img.width, height: img.naturalHeight || img.height }
-    URL.revokeObjectURL(objectUrl)
-  }
-  img.onerror = () => {
-    fileDimensions.value = null
-    URL.revokeObjectURL(objectUrl)
-  }
-  img.src = objectUrl
-}
-
-const acceptPngFile = (candidate: File | undefined | null) => {
-  if (!candidate) return
-  const isPng = candidate.type === 'image/png' || candidate.name.toLowerCase().endsWith('.png')
-  if (!isPng) {
-    error.value = t('tool.errorNotPng')
-    return
-  }
+const acceptPngFile = async (candidate: File | undefined | null) => {
+  if (!candidate || isConverting.value) return
+  const current = ++selection
   if (candidate.size > MAX_FILE_BYTES) {
     error.value = t('tool.errorTooLarge', { maxMb: 10 })
+    return
+  }
+  try {
+    const signature = new Uint8Array(await candidate.slice(0, 8).arrayBuffer())
+    const expected = [137, 80, 78, 71, 13, 10, 26, 10]
+    if (current !== selection) return
+    if (!expected.every((byte, i) => byte === signature[i])) {
+      error.value = t('tool.errorNotPng')
+      return
+    }
+    const decoded = await createImageBitmap(candidate)
+    if (current !== selection) {
+      decoded.close()
+      return
+    }
+    bitmap?.close()
+    bitmap = decoded
+    fileDimensions.value = { width: decoded.width, height: decoded.height }
+  } catch {
+    if (current === selection) error.value = t('tool.errorNotPng')
     return
   }
   file.value = candidate
   customBaseName.value = candidate.name.replace(/\.[^/.]+$/, '') || 'icon'
   editingName.value = false
   error.value = null
-  inspectImageDimensions(candidate)
 }
 
 const clearCurrentFile = () => {
+  if (isConverting.value) return
+  selection++
+  bitmap?.close()
+  bitmap = null
   file.value = null
   fileDimensions.value = null
   customBaseName.value = ''
@@ -135,123 +119,6 @@ const handleDrop = (e: DragEvent) => {
 const handleFileSelect = (e: Event) => {
   const target = e.target as HTMLInputElement
   acceptPngFile(target.files?.[0])
-}
-
-const loadImageElement = (sourceFile: File): Promise<{ img: HTMLImageElement; objectUrl: string }> => {
-  return new Promise((resolve, reject) => {
-    const objectUrl = URL.createObjectURL(sourceFile)
-    const img = new Image()
-    img.onload = () => resolve({ img, objectUrl })
-    img.onerror = (err) => {
-      URL.revokeObjectURL(objectUrl)
-      reject(err)
-    }
-    img.src = objectUrl
-  })
-}
-
-const processImageForIcns = async (
-  sourceFile: File,
-  withRoundedCorners: boolean,
-  withSafePadding: boolean,
-): Promise<Buffer> => {
-  const { img, objectUrl } = await loadImageElement(sourceFile)
-  try {
-    const canvasSize = withSafePadding ? 1264 : 1024
-    const innerSize = 1024
-    const pad = withSafePadding ? 120 : 0
-
-    const canvas = document.createElement('canvas')
-    canvas.width = canvasSize
-    canvas.height = canvasSize
-    const ctx = canvas.getContext('2d')
-    if (!ctx) {
-      throw new Error('Canvas context not available')
-    }
-
-    const scale = Math.min(innerSize / img.width, innerSize / img.height)
-    const w = img.width * scale
-    const h = img.height * scale
-    const x = pad + (innerSize - w) / 2
-    const y = pad + (innerSize - h) / 2
-
-    ctx.drawImage(img, x, y, w, h)
-
-    if (withRoundedCorners) {
-      ctx.globalCompositeOperation = 'destination-in'
-      ctx.beginPath()
-      const r = Math.min(w, h) * 0.2237
-      ctx.moveTo(x + r, y)
-      ctx.arcTo(x + w, y, x + w, y + h, r)
-      ctx.arcTo(x + w, y + h, x, y + h, r)
-      ctx.arcTo(x, y + h, x, y, r)
-      ctx.arcTo(x, y, x + w, y, r)
-      ctx.closePath()
-      ctx.fillStyle = '#000000'
-      ctx.fill()
-      ctx.globalCompositeOperation = 'source-over'
-    }
-
-    const blob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((out) => {
-        if (out) resolve(out)
-        else reject(new Error('Canvas to Blob failed'))
-      }, 'image/png')
-    })
-    const arrayBuffer = await blob.arrayBuffer()
-    return Buffer.from(arrayBuffer)
-  } finally {
-    URL.revokeObjectURL(objectUrl)
-  }
-}
-
-const processImageResize = async (
-  sourceFile: File,
-  size: number,
-  withRoundedCorners: boolean,
-): Promise<Blob> => {
-  const { img, objectUrl } = await loadImageElement(sourceFile)
-  try {
-    const canvas = document.createElement('canvas')
-    canvas.width = size
-    canvas.height = size
-    const ctx = canvas.getContext('2d')
-    if (!ctx) {
-      throw new Error('Canvas context not available')
-    }
-
-    const scale = Math.min(size / img.width, size / img.height)
-    const w = img.width * scale
-    const h = img.height * scale
-    const x = (size - w) / 2
-    const y = (size - h) / 2
-
-    ctx.drawImage(img, x, y, w, h)
-
-    if (withRoundedCorners) {
-      ctx.globalCompositeOperation = 'destination-in'
-      ctx.beginPath()
-      const r = Math.min(w, h) * 0.2237
-      ctx.moveTo(x + r, y)
-      ctx.arcTo(x + w, y, x + w, y + h, r)
-      ctx.arcTo(x + w, y + h, x, y + h, r)
-      ctx.arcTo(x, y + h, x, y, r)
-      ctx.arcTo(x, y, x + w, y, r)
-      ctx.closePath()
-      ctx.fillStyle = '#000000'
-      ctx.fill()
-      ctx.globalCompositeOperation = 'source-over'
-    }
-
-    return await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((out) => {
-        if (out) resolve(out)
-        else reject(new Error('Resize failed'))
-      }, 'image/png')
-    })
-  } finally {
-    URL.revokeObjectURL(objectUrl)
-  }
 }
 
 const pushExportHistory = (filename: string, format: 'icns' | 'png-set', bytes: number) => {
@@ -278,7 +145,8 @@ const pushExportHistory = (filename: string, format: 'icns' | 'png-set', bytes: 
 }
 
 const convert = async () => {
-  if (!file.value) return
+  if (!file.value || !bitmap || isConverting.value) return
+  selection++
 
   isConverting.value = true
   error.value = null
@@ -287,58 +155,30 @@ const convert = async () => {
     const rawName = customBaseName.value.trim() || file.value.name.replace(/\.[^/.]+$/, '') || 'icon'
     const safeFilename = rawName.replace(/[\\/:*?"<>|]/g, '-')
 
-    if (conversionType.value === 'icns') {
-      const processedBuffer = await processImageForIcns(
-        file.value,
-        useRoundedCorners.value,
-        useSafePadding.value,
-      )
-
-      if (typeof window !== 'undefined') {
-        ;(window as unknown as Record<string, unknown>).UZIP = UZIP
-        ;(window as unknown as Record<string, unknown>).Buffer = Buffer
-        ;(window as unknown as Record<string, unknown>).global = window
-      }
-      const png2icons = await import('png2icons')
-      const icnsBuffer = png2icons.createICNS(processedBuffer, png2icons.BICUBIC, 0)
-
-      if (!icnsBuffer) {
-        throw new Error(t('tool.errorIcnsFailed'))
-      }
-
-      const blob = new Blob([icnsBuffer as unknown as BlobPart], { type: 'application/x-icns' })
-      const outputName = `${safeFilename}.icns`
-      downloadBlob(blob, outputName)
-      pushExportHistory(outputName, 'icns', blob.size)
-    } else {
-      const zip = new JSZip()
-      const sizes = activePngSizes.value
-
-      if (pngPreset.value === 'extension') {
-        zip.file('icon.png', file.value)
-        for (const size of sizes) {
-          const resizedBlob = await processImageResize(file.value, size, useRoundedCorners.value)
-          zip.file(`icon${size}.png`, resizedBlob)
-        }
-      } else {
-        for (const size of sizes) {
-          const resizedBlob = await processImageResize(file.value, size, useRoundedCorners.value)
-          zip.file(`icon_${size}x${size}.png`, resizedBlob)
-        }
-      }
-
-      const zipBlob = await zip.generateAsync({ type: 'blob' })
-      const outputName = `${safeFilename}-icons.zip`
-      downloadBlob(zipBlob, outputName)
-      pushExportHistory(outputName, 'png-set', zipBlob.size)
-    }
+    const format = conversionType.value
+    const blob = await exportIcon(file.value, bitmap, {
+      format, preset: pngPreset.value, rounded: useRoundedCorners.value, padding: useSafePadding.value,
+    }, lifetime.signal)
+    if (lifetime.signal.aborted) return
+    if (!blob) throw new Error(t('tool.errorIcnsFailed'))
+    const outputName = format === 'icns' ? `${safeFilename}.icns` : `${safeFilename}-icons.zip`
+    downloadBlob(blob, outputName)
+    pushExportHistory(outputName, format, blob.size)
   } catch (e: unknown) {
+    if (lifetime.signal.aborted) return
     console.error(e)
     error.value = e instanceof Error && e.message ? e.message : t('tool.errorConvertFailed')
   } finally {
     isConverting.value = false
   }
 }
+
+onBeforeUnmount(() => {
+  selection++
+  lifetime.abort()
+  bitmap?.close()
+  bitmap = null
+})
 
 watch(activeLocale, () => {
   error.value = null
@@ -470,133 +310,14 @@ watch(activeLocale, () => {
           </div>
         </div>
 
-        <!-- Crop & Export Options Panel -->
-        <div v-if="showOptions" class="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 sm:p-5">
-          <div class="grid gap-3 sm:grid-cols-2">
-            <label class="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 transition-colors hover:border-slate-300">
-              <div class="min-w-0 space-y-0.5">
-                <div class="text-sm font-medium text-slate-800">{{ t('tool.roundedCorners') }}</div>
-                <div class="text-xs text-slate-500">{{ t('tool.roundedCornersHint') }}</div>
-              </div>
-              <input v-model="useRoundedCorners" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-slate-900" />
-            </label>
-
-            <label
-              class="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 transition-colors hover:border-slate-300"
-              :class="{ 'opacity-60': conversionType !== 'icns' }"
-            >
-              <div class="min-w-0 space-y-0.5">
-                <div class="text-sm font-medium text-slate-800">{{ t('tool.safePadding') }}</div>
-                <div class="text-xs text-slate-500">{{ t('tool.safePaddingHint') }}</div>
-              </div>
-              <input v-model="useSafePadding" type="checkbox" :disabled="conversionType !== 'icns'" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-slate-900" />
-            </label>
-          </div>
-
-          <div v-if="conversionType === 'png-set'" class="space-y-2">
-            <p class="text-xs font-medium text-slate-600">{{ t('tool.pngPresetLabel') }}</p>
-            <div class="grid gap-2.5 sm:grid-cols-2">
-              <button
-                type="button"
-                class="rounded-xl border px-3.5 py-2.5 text-left text-xs transition-colors"
-                :class="pngPreset === 'extension' ? 'border-sky-300 bg-sky-50/60 font-medium text-sky-900' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'"
-                @click="pngPreset = 'extension'"
-              >
-                {{ t('tool.presetExtension') }}
-              </button>
-              <button
-                type="button"
-                class="rounded-xl border px-3.5 py-2.5 text-left text-xs transition-colors"
-                :class="pngPreset === 'macos' ? 'border-sky-300 bg-sky-50/60 font-medium text-sky-900' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'"
-                @click="pngPreset = 'macos'"
-              >
-                {{ t('tool.presetMacApp') }}
-              </button>
-            </div>
-            <p class="text-xs text-slate-500 tabular-nums">{{ t('tool.pngSizeCount', { count: activePngFileCount }) }}</p>
-          </div>
-        </div>
-
-        <!-- Format Selection -->
-        <div class="space-y-3">
-          <label class="block text-xs font-medium text-slate-500">{{ t('tool.formatLabel') }}</label>
-          <div class="grid gap-3.5 sm:grid-cols-2">
-            <button
-              type="button"
-              class="group relative min-w-0 rounded-2xl border p-4 text-left transition-all duration-200 sm:p-5"
-              :class="[
-                conversionType === 'icns'
-                  ? 'border-sky-300 bg-sky-50/40 text-sky-950 shadow-sm'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-sky-200 hover:bg-slate-50/70',
-              ]"
-              @click="conversionType = 'icns'"
-            >
-              <div class="pr-4 text-base font-medium sm:text-lg">{{ t('tool.formatIcnsTitle') }}</div>
-              <div class="mt-1 text-xs opacity-75">{{ t('tool.formatIcnsDesc') }}</div>
-              <div v-if="conversionType === 'icns'" class="absolute top-4 right-4 h-2 w-2 rounded-full bg-sky-500"></div>
-            </button>
-
-            <button
-              type="button"
-              class="group relative min-w-0 rounded-2xl border p-4 text-left transition-all duration-200 sm:p-5"
-              :class="[
-                conversionType === 'png-set'
-                  ? 'border-sky-300 bg-sky-50/40 text-sky-950 shadow-sm'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-sky-200 hover:bg-slate-50/70',
-              ]"
-              @click="conversionType = 'png-set'"
-            >
-              <div class="pr-4 text-base font-medium sm:text-lg">{{ t('tool.formatPngTitle') }}</div>
-              <div class="mt-1 text-xs opacity-75">{{ t('tool.formatPngDesc') }}</div>
-              <div v-if="conversionType === 'png-set'" class="absolute top-4 right-4 h-2 w-2 rounded-full bg-sky-500"></div>
-            </button>
-          </div>
-        </div>
-
-        <!-- Output Specs Tags + Grid/List View Toggle -->
-        <div class="space-y-2.5 rounded-2xl border border-slate-100 bg-slate-50/60 p-3.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-medium text-slate-500">{{ t('tool.specTagsTitle') }}</span>
-            <div class="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5">
-              <button
-                type="button"
-                :aria-label="t('tool.viewGrid')"
-                :title="t('tool.viewGrid')"
-                class="rounded-md p-1 transition-colors"
-                :class="specViewMode === 'grid' ? 'bg-slate-900 text-white' : 'text-slate-400 hover:text-slate-700'"
-                @click="specViewMode = 'grid'"
-              >
-                <UiIcon name="grid" :size="13" />
-              </button>
-              <button
-                type="button"
-                :aria-label="t('tool.viewList')"
-                :title="t('tool.viewList')"
-                class="rounded-md p-1 transition-colors"
-                :class="specViewMode === 'list' ? 'bg-slate-900 text-white' : 'text-slate-400 hover:text-slate-700'"
-                @click="specViewMode = 'list'"
-              >
-                <UiIcon name="list" :size="13" />
-              </button>
-            </div>
-          </div>
-
-          <div
-            :class="specViewMode === 'grid' ? 'flex flex-wrap gap-2' : 'space-y-1.5'"
-          >
-            <div
-              v-for="tag in targetSpecTags"
-              :key="tag"
-              class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-white px-2.5 py-1 text-xs text-slate-600 tabular-nums"
-              :class="specViewMode === 'list' ? 'flex w-full justify-between' : ''"
-            >
-              <span class="inline-flex items-center gap-1">
-                <UiIcon name="hash" :size="12" class="text-slate-400" />
-                <span>{{ tag }}</span>
-              </span>
-            </div>
-          </div>
-        </div>
+        <IconPresetOptions
+          v-model:conversion-type="conversionType"
+          v-model:png-preset="pngPreset"
+          v-model:rounded="useRoundedCorners"
+          v-model:padding="useSafePadding"
+          :locale="props.locale"
+          :show-options="showOptions"
+        />
 
         <!-- Error Message -->
         <div v-if="error" class="flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50/70 p-3.5 text-sm text-rose-700">
