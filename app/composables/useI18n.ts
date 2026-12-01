@@ -1,17 +1,18 @@
 import { computed } from 'vue'
 import { useState, useRequestHeaders, useRoute } from '#imports'
 import en from '~~/Locales/en.json'
+import de from '~~/Locales/de.json'
+import es from '~~/Locales/es.json'
+import fr from '~~/Locales/fr.json'
+import ptBR from '~~/Locales/pt-BR.json'
+import ru from '~~/Locales/ru.json'
 import ja from '~~/Locales/ja.json'
+import ko from '~~/Locales/ko.json'
 import zhCN from '~~/Locales/zh-CN.json'
 import zhTW from '~~/Locales/zh-TW.json'
-import ko from '~~/Locales/ko.json'
-import de from '~~/Locales/de.json'
-import fr from '~~/Locales/fr.json'
-import es from '~~/Locales/es.json'
 import {
   LANGUAGES,
   LANGUAGE_LABELS,
-  LANGUAGE_SHORT_BADGES,
   lookupNestedValue,
   normalizeLanguage,
   normalizeLanguagePreference,
@@ -30,20 +31,21 @@ export type LocaleCatalog = typeof zhCN
 
 export const messages: Readonly<Record<Language, LocaleCatalog>> = {
   'en': en,
+  'de': de,
+  'es': es,
+  'fr': fr,
+  'pt-BR': ptBR,
+  'ru': ru,
   'ja': ja,
+  'ko': ko,
   'zh-CN': zhCN,
   'zh-TW': zhTW,
-  'ko': ko,
-  'de': de,
-  'fr': fr,
-  'es': es,
 }
 
 export interface AvailableLanguageOption {
   code: LanguagePreference
   name: string
   lang: string
-  badge: string
 }
 
 export function catalogFor(locale: Language): LocaleCatalog {
@@ -174,7 +176,11 @@ export function useI18n(forcedLocale?: () => Language | undefined) {
 
     if (import.meta.client) {
       try {
-        localStorage.setItem('primalcut_lang', pref)
+        if (pref === 'auto') {
+          localStorage.removeItem('primalcut_lang')
+        } else {
+          localStorage.setItem('primalcut_lang', pref)
+        }
       } catch {
         /* Cookie remains usable */
       }
@@ -197,13 +203,11 @@ export function useI18n(forcedLocale?: () => Language | undefined) {
       code: 'auto',
       name: t('settings.languageAuto'),
       lang: effectiveLang.value,
-      badge: 'AUTO',
     },
     ...LANGUAGES.map((code) => ({
       code,
       name: LANGUAGE_LABELS[code],
       lang: code,
-      badge: LANGUAGE_SHORT_BADGES[code],
     })),
   ])
 

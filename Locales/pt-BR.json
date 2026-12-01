@@ -1,0 +1,261 @@
+{
+  "brand": {
+    "name": "PrimalCut",
+    "latin": "PrimalCut",
+    "tagline": "Conversor local de PNG para .icns do macOS e ícones em vários tamanhos",
+    "byline": "Feito por if9"
+  },
+  "nav": {
+    "homeAria": "Início do PrimalCut",
+    "mainAria": "Navegação principal",
+    "backHome": "Início",
+    "vsCompare": "vs. iconutil / Image2icon",
+    "openWorkbench": "Abrir área de trabalho",
+    "backToSite": "Página do produto",
+    "langMenuLabel": "Alterar idioma",
+    "settings": "Ajustes da ferramenta"
+  },
+  "tool": {
+    "dropTitle": "Clique ou arraste uma imagem PNG para cá",
+    "dropSubtitle": "Somente PNG, até {maxMb} MB por arquivo, processado localmente no navegador",
+    "errorNotPng": "Envie uma imagem PNG válida (.png)",
+    "errorTooLarge": "O arquivo excede o limite de {maxMb} MB. Comprima-o e tente novamente.",
+    "errorIcnsFailed": "Não foi possível gerar o ICNS. Verifique se o arquivo PNG está íntegro.",
+    "errorConvertFailed": "Falha na conversão. Tente outro arquivo PNG.",
+    "clearFile": "Limpar imagem atual",
+    "renameLabel": "Prefixo do nome do arquivo de saída",
+    "renamePlaceholder": "Digite o nome do arquivo exportado (sem extensão)",
+    "editNameAria": "Editar nome do arquivo de saída",
+    "fileMeta": "{width} × {height} px · {kb} KB",
+    "selectedFileCount": "{count} arquivos PNG de origem carregados",
+    "selectedFileCountOne": "{count} arquivo PNG de origem carregado",
+    "formatLabel": "Escolha o formato de saída",
+    "formatIcnsTitle": "ICNS",
+    "formatIcnsDesc": "Pacote de ícone de app .icns para macOS",
+    "formatPngTitle": "Conjunto PNG",
+    "formatPngDesc": "Arquivos PNG em vários tamanhos compactados em ZIP",
+    "optionsToggle": "Opções de corte e exportação",
+    "roundedCorners": "Cantos arredondados do macOS",
+    "roundedCornersHint": "Máscara de cantos estilo squircle de 22,37%",
+    "safePadding": "Margem segura de 120 px",
+    "safePaddingHint": "Margem na grade de 1264 × 1264",
+    "pngPresetLabel": "Predefinição de tamanhos PNG",
+    "presetExtension": "Extensão de navegador (original + 16 / 48 / 128 px)",
+    "presetMacApp": "Conjunto AppIcon do macOS (16 / 32 / 64 / 128 / 256 / 512 / 1024 px)",
+    "pngSizeCount": "Compacta {count} arquivos PNG",
+    "pngSizeCountOne": "Compacta {count} arquivo PNG",
+    "specTagsTitle": "Destinos de saída",
+    "viewGrid": "Visualização em grade",
+    "viewList": "Visualização em lista",
+    "convertButton": "Converter e baixar",
+    "convertingButton": "Convertendo localmente…",
+    "recentTitle": "Histórico de exportação da sessão",
+    "queuedCount": "{count} pacotes de ícones exportados",
+    "queuedCountOne": "{count} pacote de ícones exportado",
+    "clearHistory": "Limpar histórico",
+    "localPrivacyNote": "As imagens são processadas somente no Canvas e na memória do navegador, sem envio a servidores."
+  },
+  "settings": {
+    "title": "Ajustes da ferramenta",
+    "subtitle": "Configure o idioma da área de trabalho e o corte padrão dos ícones",
+    "languageLabel": "Idioma da interface da área de trabalho",
+    "languageAuto": "Sistema",
+    "languageHint": "No modo Sistema, o PrimalCut segue os idiomas do navegador e usa English quando o idioma não é compatível. As páginas públicas seguem o caminho da URL.",
+    "defaultsTitle": "Parâmetros padrão de exportação",
+    "close": "Concluído"
+  },
+  "landing": {
+    "metaTitle": "PrimalCut — Gerador local e gratuito de ícones .icns para macOS a partir de PNG",
+    "metaDescription": "Converta imagens PNG em pacotes .icns compatíveis com macOS ou conjuntos ZIP de PNG em vários tamanhos direto no navegador. Cantos arredondados de 22,37%, margem segura de 120 px e reamostragem bicúbica, sem envios.",
+    "heroBadge": "100% local · Sem instalação · Sem envios",
+    "heroTitle": "Corte preciso de ícones .icns para macOS e PNG em vários tamanhos",
+    "heroSubtitle": "Arraste um PNG em alta resolução e exporte em segundos um pacote .icns com as margens corretas ou um arquivo ZIP com PNGs nítidos, tudo no navegador.",
+    "privacyBadge": "Canvas do navegador + mecanismo png2icons",
+    "specsTitle": "Criado para as proporções dos ícones da mesa do macOS",
+    "specsLead": "Transforme uma arte quadrada ou captura de app em um ícone pronto para Obter Informações do Finder, Xcode, Electron ou Tauri.",
+    "specs": [
+      {
+        "tag": "Margem segura",
+        "title": "Margem na grade de 1264 × 1264",
+        "desc": "Ajusta a imagem de origem a 1024 × 1024 dentro de uma tela de 1264 × 1264, com 120 px de margem transparente em cada lado para manter o peso visual nativo no Dock."
+      },
+      {
+        "tag": "Máscara de cantos",
+        "title": "Raio de canto do macOS de 22,37%",
+        "desc": "Usa composição alfa destination-in para aplicar cantos arredondados suaves de 22,37%, sem halos escuros de suavização."
+      },
+      {
+        "tag": "Escala bicúbica",
+        "title": "Arquivo .icns completo em várias resoluções",
+        "desc": "Executa a reamostragem bicúbica do png2icons diretamente na memória do navegador para gerar representações nítidas para Retina e versões anteriores do macOS."
+      },
+      {
+        "tag": "Conjunto ZIP de PNG",
+        "title": "Predefinições para extensão e AppIcon",
+        "desc": "Exporte um pacote compacto para extensões de navegador (original + 16/48/128 px) ou um conjunto completo de 7 tamanhos para macOS, de 16 a 1024 px."
+      }
+    ],
+    "workflowTitle": "Três etapas do PNG ao .icns",
+    "workflowLead": "Sem comandos no Terminal nem configuração manual de pastas .iconset.",
+    "steps": [
+      {
+        "num": "01",
+        "title": "Carregue um arquivo PNG",
+        "desc": "Arraste um PNG quadrado e transparente de 1024 × 1024 ou maior; as dimensões e o tamanho em bytes aparecem imediatamente."
+      },
+      {
+        "num": "02",
+        "title": "Escolha o formato e as regras de corte",
+        "desc": "Mantenha ou desative o raio de canto de 22,37% e a margem segura de 120 px, ou escolha uma predefinição de ZIP com PNGs em vários tamanhos."
+      },
+      {
+        "num": "03",
+        "title": "Gere e baixe localmente",
+        "desc": "Clique em converter para criar o arquivo binário .icns ou .zip diretamente na memória e salvá-lo no disco."
+      }
+    ],
+    "faqTitle": "Perguntas frequentes",
+    "faqLead": "Respostas sobre margens de arquivos .icns do macOS, geometria dos cantos e processamento local.",
+    "faqItems": [
+      {
+        "q": "Por que o PrimalCut adiciona uma margem de 120 px ao redor de um ícone de 1024 × 1024?",
+        "a": "Desde o macOS Big Sur, os ícones nativos de apps ocupam uma grade óptica de aproximadamente 824 × 824 dentro de uma tela de 1024. Renderizar o ícone em uma tela de 1264 × 1264 com 120 px de margem transparente mantém seu tamanho aparente no Dock alinhado aos apps do sistema."
+      },
+      {
+        "q": "Minhas imagens PNG são enviadas a algum servidor?",
+        "a": "Não. O redimensionamento, a máscara de cantos, a reamostragem bicúbica e a compactação ZIP acontecem inteiramente no Canvas e na memória JavaScript do navegador. Depois de carregada, a página funciona até offline."
+      },
+      {
+        "q": "Por que usar um raio de canto de 22,37%, e posso desativá-lo?",
+        "a": "A proporção de 22,37% corresponde ao padrão dos cantos de ícones de apps do macOS da Apple. Se sua arte já tiver margens transparentes ou silhuetas personalizadas, desative os cantos arredondados e a margem segura nas opções de corte e exportação."
+      },
+      {
+        "q": "Qual é a diferença entre ICNS e Conjunto PNG?",
+        "a": "ICNS gera um único arquivo .icns de várias resoluções para macOS, pronto para Xcode, Tauri, Electron ou Obter Informações do Finder. O Conjunto PNG reúne arquivos PNG redimensionados em um ZIP para extensões, recursos web e entregas de design."
+      },
+      {
+        "q": "Quais navegadores e sistemas operacionais são compatíveis?",
+        "a": "Qualquer navegador moderno para computador (Chrome, Safari, Edge ou Firefox) no macOS, Windows ou Linux pode gerar arquivos .icns e pacotes ZIP de PNG válidos diretamente."
+      },
+      {
+        "q": "Há limites de formato ou tamanho de arquivo?",
+        "a": "Para manter a conversão na memória do navegador rápida e confiável, os arquivos de origem devem ser PNG (.png) com menos de 10 MB, idealmente com 1024 × 1024 px ou mais."
+      }
+    ],
+    "compareCalloutTitle": "PrimalCut vs. iconutil CLI e Image2icon",
+    "compareCalloutBody": "Não sabe se deve usar uma ferramenta no navegador, o utilitário de linha de comando da Apple ou um app nativo para macOS? Leia uma comparação objetiva lado a lado.",
+    "compareCalloutCta": "Ler comparação completa",
+    "workbenchCalloutTitle": "Precisa de um espaço sem distrações?",
+    "workbenchCalloutBody": "Abra a área de trabalho dedicada para converter vários ícones com histórico da sessão.",
+    "workbenchCalloutCta": "Abrir área de trabalho"
+  },
+  "vsCompare": {
+    "metaTitle": "PrimalCut vs. iconutil CLI e Image2icon — Comparação objetiva de ferramentas de ícones para macOS",
+    "metaDescription": "Compare o PrimalCut, a ferramenta de linha de comando iconutil da Apple e o Image2icon em compatibilidade, margens e cantos do macOS, automação em lote e privacidade local.",
+    "breadcrumb": "vs. iconutil e Image2icon",
+    "eyebrow": "Guia de escolha de ferramentas",
+    "title": "PrimalCut vs. iconutil CLI e Image2icon",
+    "lead": "Fluxos de trabalho diferentes pedem ferramentas diferentes. Veja uma análise objetiva dos pontos fortes e dos limites de cada abordagem.",
+    "tableHead": [
+      "Critério",
+      "CLI iconutil da Apple",
+      "Image2icon (app para macOS)",
+      "PrimalCut (local no navegador)"
+    ],
+    "rows": [
+      {
+        "label": "Plataforma e configuração",
+        "colA": "Somente macOS; exige scripts no Terminal e nomes manuais de pastas .iconset",
+        "colB": "Instalação de app nativo para macOS; alguns formatos de exportação exigem desbloqueio pago",
+        "colC": "Funciona gratuitamente em qualquer navegador moderno no macOS, Windows ou Linux, sem configuração"
+      },
+      {
+        "label": "Cantos e margens do macOS",
+        "colA": "Sem máscara de cantos ou margem automática; devem ser preparados nos arquivos de design",
+        "colB": "Modelos, molduras de dispositivos e visualizações integrados",
+        "colC": "Ativação com um clique do raio de canto de 22,37% do macOS e da margem segura de 120 px"
+      },
+      {
+        "label": "Pacotes PNG em vários tamanhos",
+        "colA": "Exige vários comandos sips de redimensionamento e compactação ZIP manual",
+        "colB": "Exporta pastas de PNG e vários formatos de ícones de mesa",
+        "colC": "Predefinição integrada para extensão e predefinição AppIcon do macOS com 7 tamanhos em ZIP"
+      },
+      {
+        "label": "Privacidade e caminho dos dados",
+        "colA": "Execução local pela CLI, funciona offline",
+        "colB": "Execução nativa local, funciona offline",
+        "colC": "Execução local no Canvas e na memória do navegador; nenhum envio a servidores"
+      },
+      {
+        "label": "Automação de CI/CD",
+        "colA": "Excelente; integra-se facilmente a Makefiles, Xcode e GitHub Actions",
+        "colB": "Permite arrastar pastas para processamento em lote interativo na mesa",
+        "colC": "Criado para conversões visuais rápidas de um a vários ícones, não para CI sem interface"
+      },
+      {
+        "label": "Formatos extras (ICO / pastas do Finder)",
+        "colA": "Focado somente na conversão de .icns e .iconset",
+        "colB": "Permite substituir ícones de pastas do Finder, criar ICO do Windows e usar modelos",
+        "colC": "Focado em arquivos .icns de alta fidelidade e conjuntos ZIP de PNG padrão"
+      }
+    ],
+    "whenPrimalCutTitle": "Quando o PrimalCut é a escolha certa",
+    "whenPrimalCutItems": [
+      {
+        "bold": "Compilações multiplataforma sem ferramentas de Mac",
+        "body": "Você está publicando um projeto Electron, Tauri ou web a partir do Windows ou Linux e precisa de um ícone .icns válido para macOS imediatamente."
+      },
+      {
+        "bold": "PNGs quadrados sem margem que parecem grandes demais no Dock",
+        "body": "Você tem uma arte quadrada de 1024 × 1024 e quer cantos arredondados de 22,37% no estilo da Apple e margem de 120 px sem abrir o Figma."
+      },
+      {
+        "bold": "Arte de app inédito com privacidade rigorosa",
+        "body": "Você prefere não enviar ícones de produtos ainda não anunciados a servidores de conversão cheios de anúncios; tudo permanece no navegador local."
+      }
+    ],
+    "whenOtherTitle": "Quando iconutil ou Image2icon é melhor",
+    "whenOtherLead": "Situações em que as outras duas ferramentas se destacam:",
+    "whenOtherItems": [
+      {
+        "bold": "Pipelines de compilação automatizados (escolha iconutil)",
+        "body": "Se sua equipe compila ícones a partir de arquivos de origem em scripts de CI em executores macOS, o iconutil com sips, já incluídos da Apple, continua sendo a referência."
+      },
+      {
+        "bold": "Personalização de pastas do Finder ou molduras texturizadas (escolha Image2icon)",
+        "body": "O Image2icon é um utilitário nativo refinado para macOS quando você quer arrastar ícones direto para pastas do Finder ou usar modelos 3D."
+      }
+    ],
+    "ctaTitle": "Corte seu próximo ícone em segundos",
+    "ctaBody": "Não precisa de conta. O PrimalCut da if9 funciona na página inicial: arraste um PNG para começar.",
+    "ctaTryTool": "Usar a ferramenta na página inicial",
+    "ctaOpenWorkbench": "Abrir área de trabalho"
+  },
+  "footer": {
+    "moreFromIf9": "Mais ferramentas da if9",
+    "vsCompareLink": "vs. iconutil / Image2icon",
+    "workbenchLink": "Área de trabalho dedicada",
+    "privacy": "Política de Privacidade",
+    "terms": "Termos de Serviço",
+    "refund": "Política de Reembolso",
+    "madeBy": "Feito por if9",
+    "localTrust": "Todo o processamento de imagens permanece local no navegador"
+  },
+  "common": {
+    "retry": "Tentar novamente",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "reset": "Redefinir",
+    "kbUnit": "KB",
+    "mbUnit": "MB"
+  },
+  "errorPage": {
+    "youAreHere": "Você está aqui",
+    "notFoundTitle": "Página não encontrada",
+    "notFoundDesc": "A URL solicitada não foi encontrada. Volte à página inicial do PrimalCut para continuar convertendo ícones.",
+    "crashTitle": "Algo deu errado",
+    "crashDesc": "Ocorreu um erro inesperado de renderização. Atualize a página ou volte ao início.",
+    "backHome": "Voltar ao início"
+  }
+}

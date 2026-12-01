@@ -59,7 +59,7 @@
     "title": "Ajustes de la herramienta",
     "subtitle": "Configura el idioma de la mesa de trabajo y el recorte predeterminado",
     "languageLabel": "Idioma de la mesa de trabajo",
-    "languageAuto": "Seguir al sistema",
+    "languageAuto": "Sistema",
     "languageHint": "En modo automático, PrimalCut usa el idioma de tu navegador y recurre a English si el idioma no está disponible. Las páginas públicas se rigen por la ruta URL.",
     "defaultsTitle": "Parámetros de salida predeterminados",
     "close": "Listo"

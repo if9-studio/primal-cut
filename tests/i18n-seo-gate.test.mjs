@@ -110,8 +110,20 @@ async function compileSfcBundle(entryRelative) {
 
 const CJK_HAN_RE = /[\u3400-\u9fff\uf900-\ufaff]/u
 const FLAG_EMOJI_RE = /[\u{1F1E6}-\u{1F1FF}]/u
-const NON_HAN_LOCALES = ['en', 'ko', 'de', 'fr', 'es']
-const NON_CHINESE_LOCALES = ['en', 'ja', 'ko', 'de', 'fr', 'es']
+const NON_HAN_LOCALES = ['en', 'de', 'es', 'fr', 'pt-BR', 'ru', 'ko']
+const NON_CHINESE_LOCALES = ['en', 'de', 'es', 'fr', 'pt-BR', 'ru', 'ja', 'ko']
+const SYSTEM_LABELS = {
+  'en': 'System',
+  'de': 'System',
+  'es': 'Sistema',
+  'fr': 'Système',
+  'pt-BR': 'Sistema',
+  'ru': 'Как в системе',
+  'ja': 'システムに合わせる',
+  'ko': '시스템 설정',
+  'zh-CN': '跟随系统',
+  'zh-TW': '跟隨系統',
+}
 
 function stripAllowedEndonyms(text) {
   return text
@@ -150,12 +162,10 @@ const {
   lookupNestedString,
   normalizeLanguage,
   normalizeLanguagePreference,
-  orderLocales,
   productNameFor,
   resolveCatalogMessage,
   resolveLanguage,
   resolveSystemLanguage,
-  timeZoneLocale,
 } = await loadTs('shared/language.ts')
 
 const {
@@ -175,18 +185,32 @@ const {
   siteLocalePath,
 } = await loadTs('shared/site-routes.ts')
 
-test('1. 8 语言标识符、变体归一化、未知系统语言回退 English 与单遍占位符引擎', () => {
-  assert.deepEqual(LANGUAGES, ['en', 'ja', 'zh-CN', 'zh-TW', 'ko', 'de', 'fr', 'es'])
-  assert.equal(LANGUAGE_LABELS['zh-TW'], '繁體中文')
+test('1. 固定 10 语言顺序、无括号母语自称、变体归一化与单遍占位符引擎', () => {
+  assert.deepEqual(LANGUAGES, ['en', 'de', 'es', 'fr', 'pt-BR', 'ru', 'ja', 'ko', 'zh-CN', 'zh-TW'])
+  assert.deepEqual(LANGUAGE_LABELS, {
+    'en': 'English',
+    'de': 'Deutsch',
+    'es': 'Español',
+    'fr': 'Français',
+    'pt-BR': 'Português',
+    'ru': 'Русский',
+    'ja': '日本語',
+    'ko': '한국어',
+    'zh-CN': '简体中文',
+    'zh-TW': '繁體中文',
+  })
+  assert.equal(LANGUAGE_LABELS['pt-BR'], 'Português')
+  assert.doesNotMatch(LANGUAGE_LABELS['pt-BR'], /[()]/)
+  assert.deepEqual([...PLURAL_ONE_LANGUAGES], ['en', 'de', 'es', 'fr', 'pt-BR', 'ru'])
 
-  // 产品名铁律：中文名「素裁」仅在 zh-CN / zh-TW 使用，其余 6 门外语一律 PrimalCut
+  // 产品名铁律：中文名「素裁」仅在 zh-CN / zh-TW 使用，其余 8 门外语一律 PrimalCut
   assert.equal(productNameFor('zh-CN'), '素裁')
   assert.equal(productNameFor('zh-TW'), '素裁')
   for (const loc of NON_CHINESE_LOCALES) {
     assert.equal(productNameFor(loc), 'PrimalCut')
   }
 
-  // 简繁与地区变体归一化
+  // 简繁、葡萄牙语、俄语与地区变体归一化
   assert.equal(normalizeLanguage('zh-TW'), 'zh-TW')
   assert.equal(normalizeLanguage('zh-HK'), 'zh-TW')
   assert.equal(normalizeLanguage('zh-MO'), 'zh-TW')
@@ -195,6 +219,12 @@ test('1. 8 语言标识符、变体归一化、未知系统语言回退 English 
   assert.equal(normalizeLanguage('zh-CN'), 'zh-CN')
   assert.equal(normalizeLanguage('zh-SG'), 'zh-CN')
   assert.equal(normalizeLanguage('zh-Hans'), 'zh-CN')
+  for (const tag of ['pt', 'pt-BR', 'pt-PT', 'pt-AO', 'pt_BR']) {
+    assert.equal(normalizeLanguage(tag), 'pt-BR')
+  }
+  for (const tag of ['ru', 'ru-RU', 'ru-BY', 'ru_RU']) {
+    assert.equal(normalizeLanguage(tag), 'ru')
+  }
   assert.equal(normalizeLanguage('ja-JP'), 'ja')
   assert.equal(normalizeLanguage('ko-KR'), 'ko')
   assert.equal(normalizeLanguage('de-AT'), 'de')
@@ -204,17 +234,13 @@ test('1. 8 语言标识符、变体归一化、未知系统语言回退 English 
   assert.equal(normalizeLanguagePreference('system'), 'auto')
   assert.equal(normalizeLanguagePreference('zh'), 'zh-CN')
 
-  // 未知系统语言（如阿拉伯语、泰语、俄语）必须回退到 English ('en')，绝不回退中文
-  assert.equal(resolveSystemLanguage(['ar-SA', 'th-TH', 'ru-RU']), 'en')
+  // 未知系统语言必须回退 English；葡萄牙语与俄语不再被误判为未知语言
+  assert.equal(resolveSystemLanguage(['ar-SA', 'th-TH']), 'en')
   assert.equal(resolveSystemLanguage('ar-SA,th;q=0.8'), 'en')
+  assert.equal(resolveSystemLanguage(['ar-SA', 'ru-RU']), 'ru')
+  assert.equal(resolveSystemLanguage('pt-PT,en;q=0.8'), 'pt-BR')
   assert.equal(resolveLanguage('', ['ar-EG']), 'en')
   assert.equal(resolveLanguage('primalcut_lang=ja', ['ja-JP'], 'de'), 'de')
-
-  // orderLocales 智能置顶且稳定
-  assert.equal(timeZoneLocale('Asia/Tokyo'), 'ja')
-  assert.equal(timeZoneLocale('Asia/Taipei'), 'zh-TW')
-  assert.equal(timeZoneLocale('Europe/Berlin'), 'de')
-  assert.deepEqual(orderLocales(['fr-FR', 'de']).slice(0, 3), ['fr', 'de', 'en'])
 
   // 单遍替换：动态值自带 {other} 绝不被二次展开
   assert.equal(
@@ -223,10 +249,11 @@ test('1. 8 语言标识符、变体归一化、未知系统语言回退 English 
   )
 })
 
-test('2. Locales/*.json 单源 8 语言键集合、*One 单复数、{placeholder} 及源码静态 t(...) 调用校验', async () => {
+test('2. Locales/*.json 单源 10 语言键集合、*One 单复数、{placeholder}、系统项译名及静态 t(...) 校验', async () => {
   const catalogs = {}
   for (const lang of LANGUAGES) {
     catalogs[lang] = JSON.parse(await readFile(path.join(root, `Locales/${lang}.json`), 'utf8'))
+    assert.equal(catalogs[lang].settings.languageAuto, SYSTEM_LABELS[lang])
   }
 
   const zhCNFlat = flattenStrings(catalogs['zh-CN'])
@@ -236,7 +263,7 @@ test('2. Locales/*.json 单源 8 语言键集合、*One 单复数、{placeholder
   const pluralOneKeys = Object.keys(enFlat).filter((k) => k.endsWith('One')).sort()
 
   assert.deepEqual(enBaseKeys, baseKeys, 'en.json base keys must 100% match zh-CN.json')
-  assert.ok(pluralOneKeys.length >= 3, 'Expected *One plural keys in en/de/fr/es')
+  assert.ok(pluralOneKeys.length >= 3, 'Expected *One plural keys in en/de/es/fr/pt-BR/ru')
   assert.ok(baseKeys.every((k) => !k.endsWith('One')), 'zh-CN.json must not define *One keys')
 
   for (const lang of LANGUAGES) {
@@ -260,10 +287,12 @@ test('2. Locales/*.json 单源 8 语言键集合、*One 单复数、{placeholder
     }
   }
 
-  // 验证 *One 单复数在 en/de/fr/es 生效，在 ja/zh-CN 不拆分
+  // 验证 *One 单复数在 en/de/es/fr/pt-BR/ru 生效，在 ja/zh-CN 不拆分
   assert.equal(resolveCatalogMessage(catalogs, 'en', 'tool.queuedCount', { count: 1 }), '1 icon bundle exported')
   assert.equal(resolveCatalogMessage(catalogs, 'en', 'tool.queuedCount', { count: 3 }), '3 icon bundles exported')
   assert.equal(resolveCatalogMessage(catalogs, 'fr', 'tool.queuedCount', { count: 1 }), '1 lot d’icônes exporté')
+  assert.equal(resolveCatalogMessage(catalogs, 'pt-BR', 'tool.queuedCount', { count: 1 }), '1 pacote de ícones exportado')
+  assert.equal(resolveCatalogMessage(catalogs, 'ru', 'tool.queuedCount', { count: 1 }), 'Набор значков экспортирован: 1')
   assert.equal(resolveCatalogMessage(catalogs, 'ja', 'tool.queuedCount', { count: 1 }), '1 件のアイコンを書き出し済み')
 
   // 源码中所有静态 t('...') 调用键存在性校验
@@ -297,7 +326,7 @@ test('2. Locales/*.json 单源 8 语言键集合、*One 单复数、{placeholder
   assert.ok(verifiedKeys >= 30, 'Expected static t(...) calls across app sources')
 })
 
-test('3. 非汉字语种零汉字残留、非中文 6 语零「素裁」及 16 个公开页面真实 SSR 渲染审计', async () => {
+test('3. 非汉字语种零汉字残留、非中文 8 语零「素裁」及 20 个公开页面真实 SSR 渲染审计', async () => {
   for (const lang of NON_HAN_LOCALES) {
     const rawCatalog = await readFile(path.join(root, `Locales/${lang}.json`), 'utf8')
     assert.doesNotMatch(rawCatalog, CJK_HAN_RE, `CJK Han leak in Locales/${lang}.json`)
@@ -312,7 +341,7 @@ test('3. 非汉字语种零汉字残留、非中文 6 语零「素裁」及 16 �
   const rawZhTW = await readFile(path.join(root, 'Locales/zh-TW.json'), 'utf8')
   assert.doesNotMatch(rawZhTW, /繁体/, 'Simplified word 繁体 found in Locales/zh-TW.json')
 
-  // 编译并真实 SSR 渲染全部 16 条公开路径（8 语言 × `/`, `/vs-iconutil-image2icon`）
+  // 编译并真实 SSR 渲染全部 20 条公开路径（10 语言 × `/`, `/vs-iconutil-image2icon`）
   Object.assign(globalThis, {
     useRoute: () => globalThis.__seoRoute || { path: '/', query: {} },
     useRequestURL: () => new URL('https://primal-cut.if9.cool/'),
@@ -352,7 +381,8 @@ test('3. 非汉字语种零汉字残留、非中文 6 语零「素裁」及 16 �
       const canonicalHref = headEntry.link.find((l) => l.rel === 'canonical')?.href
       assert.equal(canonicalHref, `${SITE_ORIGIN}${siteLocalePath(barePath, locale)}`)
       const alternates = headEntry.link.filter((l) => l.rel === 'alternate')
-      assert.equal(alternates.length, 9, `Expected 8 locales + x-default hreflang on ${locale} ${barePath}`)
+      assert.equal(alternates.length, 11, `Expected 10 locales + x-default hreflang on ${locale} ${barePath}`)
+      assert.deepEqual(alternates.map((link) => link.hreflang), [...LANGUAGES, 'x-default'])
       assert.equal(
         alternates.find((l) => l.hreflang === 'x-default')?.href,
         `${SITE_ORIGIN}${siteLocalePath(barePath, 'en')}`,
@@ -376,7 +406,7 @@ test('3. 非汉字语种零汉字残留、非中文 6 语零「素裁」及 16 �
       // 独立 if9 必须渲染为矢量字标 SVG（aria-label="if9"）
       assert.ok(html.includes('aria-label="if9"'), `if9 vector wordmark missing on ${locale} ${barePath}`)
 
-      // 非中文 6 语整页与 JSON-LD 严禁出现「素裁」
+      // 非中文 8 语整页与 JSON-LD 严禁出现「素裁」
       if (NON_CHINESE_LOCALES.includes(locale)) {
         assert.doesNotMatch(html, /素裁/, `Chinese brand leak in HTML on ${locale} ${barePath}`)
         assert.doesNotMatch(ldText, /素裁/, `Chinese brand leak in JSON-LD on ${locale} ${barePath}`)
@@ -392,19 +422,20 @@ test('3. 非汉字语种零汉字残留、非中文 6 语零「素裁」及 16 �
   }
 })
 
-test('4. 16 条公开路径、单跳 301 归一化、缓存洁净度与 sitemap/robots/llms 契约', () => {
+test('4. 20 条公开路径、pt/ru 单跳 301 归一化、缓存洁净度与 sitemap/robots/llms 契约', () => {
   const allPaths = listAllPublicSeoPaths()
-  assert.equal(allPaths.length, 16)
+  assert.equal(allPaths.length, 20)
   assert.deepEqual(allPaths, [
-    '/', '/ja', '/zh-cn', '/zh-tw', '/ko', '/de', '/fr', '/es',
-    '/vs-iconutil-image2icon', '/ja/vs-iconutil-image2icon', '/zh-cn/vs-iconutil-image2icon', '/zh-tw/vs-iconutil-image2icon',
-    '/ko/vs-iconutil-image2icon', '/de/vs-iconutil-image2icon', '/fr/vs-iconutil-image2icon', '/es/vs-iconutil-image2icon',
+    '/', '/de', '/es', '/fr', '/pt-br', '/ru', '/ja', '/ko', '/zh-cn', '/zh-tw',
+    '/vs-iconutil-image2icon', '/de/vs-iconutil-image2icon', '/es/vs-iconutil-image2icon', '/fr/vs-iconutil-image2icon',
+    '/pt-br/vs-iconutil-image2icon', '/ru/vs-iconutil-image2icon', '/ja/vs-iconutil-image2icon', '/ko/vs-iconutil-image2icon',
+    '/zh-cn/vs-iconutil-image2icon', '/zh-tw/vs-iconutil-image2icon',
   ])
 
-  for (const seg of ['ja', 'zh-cn', 'zh-tw', 'ko', 'de', 'fr', 'es']) {
+  for (const seg of ['de', 'es', 'fr', 'pt-br', 'ru', 'ja', 'ko', 'zh-cn', 'zh-tw']) {
     assert.ok(parseSiteLocaleSegment(seg))
   }
-  for (const invalid of ['en', 'zh', 'zh-CN', 'zh-TW', 'ar', 'unknown']) {
+  for (const invalid of ['en', 'zh', 'zh-CN', 'zh-TW', 'pt', 'pt-BR', 'pt-PT', 'ru-RU', 'ar', 'unknown']) {
     assert.equal(parseSiteLocaleSegment(invalid), null)
   }
 
@@ -415,16 +446,27 @@ test('4. 16 条公开路径、单跳 301 归一化、缓存洁净度与 sitemap/
   assert.deepEqual(resolvePrimalCutSeoRedirect('/zh/vs-iconutil-image2icon', {}, 'GET'), { location: '/zh-cn/vs-iconutil-image2icon', statusCode: 301 })
   assert.deepEqual(resolvePrimalCutSeoRedirect('/zh-CN', {}, 'GET'), { location: '/zh-cn', statusCode: 301 })
   assert.deepEqual(resolvePrimalCutSeoRedirect('/zh-TW', {}, 'GET'), { location: '/zh-tw', statusCode: 301 })
+  assert.deepEqual(resolvePrimalCutSeoRedirect('/pt', {}, 'GET'), { location: '/pt-br', statusCode: 301 })
+  assert.deepEqual(resolvePrimalCutSeoRedirect('/pt/vs-iconutil-image2icon', {}, 'GET'), { location: '/pt-br/vs-iconutil-image2icon', statusCode: 301 })
+  assert.deepEqual(resolvePrimalCutSeoRedirect('/pt-BR', {}, 'GET'), { location: '/pt-br', statusCode: 301 })
+  assert.deepEqual(resolvePrimalCutSeoRedirect('/pt-BR/vs-iconutil-image2icon', {}, 'GET'), { location: '/pt-br/vs-iconutil-image2icon', statusCode: 301 })
+  assert.deepEqual(resolvePrimalCutSeoRedirect('/pt-PT/vs-iconutil-image2icon', {}, 'GET'), { location: '/pt-br/vs-iconutil-image2icon', statusCode: 301 })
+  assert.deepEqual(resolvePrimalCutSeoRedirect('/ru-RU', {}, 'GET'), { location: '/ru', statusCode: 301 })
+  assert.deepEqual(resolvePrimalCutSeoRedirect('/ru-RU/vs-iconutil-image2icon', {}, 'GET'), { location: '/ru/vs-iconutil-image2icon', statusCode: 301 })
   assert.deepEqual(resolvePrimalCutSeoRedirect('/ja/', {}, 'GET'), { location: '/ja', statusCode: 301 })
   assert.deepEqual(resolvePrimalCutSeoRedirect('/en', { lang: 'ja' }, 'GET'), { location: '/ja', statusCode: 301 })
+  assert.deepEqual(resolvePrimalCutSeoRedirect('/', { lang: 'pt-PT' }, 'GET'), { location: '/pt-br', statusCode: 301 })
+  assert.deepEqual(resolvePrimalCutSeoRedirect('/', { lang: 'ru-RU' }, 'GET'), { location: '/ru', statusCode: 301 })
   assert.deepEqual(
     resolvePrimalCutSeoRedirect('/vs-iconutil-image2icon', { lang: 'de', utm_source: 'if9' }, 'GET'),
     { location: '/de/vs-iconutil-image2icon?utm_source=if9', statusCode: 301 },
   )
   assert.deepEqual(resolvePrimalCutSeoRedirect('/', { lang: 'ko' }, 'GET'), { location: '/ko', statusCode: 301 })
 
-  // 根路径 `/` 无 ?lang= 时绝不重定向；/app 与 /api 不拦截
+  // 规范路径与根路径不重定向；/app 与 /api 不拦截
   assert.equal(resolvePrimalCutSeoRedirect('/', {}, 'GET'), null)
+  assert.equal(resolvePrimalCutSeoRedirect('/pt-br', {}, 'GET'), null)
+  assert.equal(resolvePrimalCutSeoRedirect('/ru', {}, 'GET'), null)
   assert.equal(resolvePrimalCutSeoRedirect('/app', { lang: 'de' }, 'GET'), null)
   assert.equal(resolvePrimalCutSeoRedirect('/api/public/site-context', {}, 'GET'), null)
 
@@ -436,11 +478,14 @@ test('4. 16 条公开路径、单跳 301 归一化、缓存洁净度与 sitemap/
   // 法务链接同语种对齐
   assert.equal(if9HubHref('en', '/legal/privacy'), 'https://if9.cool/legal/privacy')
   assert.equal(if9HubHref('ja', '/legal/privacy'), 'https://if9.cool/ja/legal/privacy')
+  assert.equal(if9HubHref('pt-BR', '/legal/privacy'), 'https://if9.cool/pt-br/legal/privacy')
+  assert.equal(if9HubHref('ru', '/legal/terms'), 'https://if9.cool/ru/legal/terms')
   assert.equal(if9HubHref('zh-CN', '/legal/terms'), 'https://if9.cool/zh-cn/legal/terms')
   assert.equal(if9HubHref('zh-TW', '/legal/refund'), 'https://if9.cool/zh-tw/legal/refund')
   assert.equal(if9HubHref('es'), 'https://if9.cool/es')
 
-  assert.equal(parsePublicSeoPath('/ko/vs-iconutil-image2icon').locale, 'ko')
+  assert.equal(parsePublicSeoPath('/pt-br/vs-iconutil-image2icon').locale, 'pt-BR')
+  assert.equal(parsePublicSeoPath('/ru/vs-iconutil-image2icon').locale, 'ru')
   assert.equal(parsePublicSeoPath('/app').isPublicSeo, false)
 
   // robots.txt / sitemap.xml / llms.txt 校验
@@ -450,12 +495,19 @@ test('4. 16 条公开路径、单跳 301 归一化、缓存洁净度与 sitemap/
   assert.match(robots, /Sitemap: https:\/\/primal-cut\.if9\.cool\/sitemap\.xml/)
 
   const sitemap = buildSitemapXml()
-  assert.equal((sitemap.match(/<url>/g) || []).length, 16)
-  assert.equal((sitemap.match(/xhtml:link/g) || []).length, 16 * 9)
+  assert.equal((sitemap.match(/<url>/g) || []).length, 20)
+  assert.equal((sitemap.match(/xhtml:link/g) || []).length, 20 * 11)
+  assert.ok(sitemap.includes('hreflang="pt-BR"'))
+  assert.ok(sitemap.includes('hreflang="ru"'))
+  assert.ok(sitemap.includes('hreflang="x-default"'))
 
   const llms = buildLlmsTxt()
   assert.match(llms, /# PrimalCut/)
+  assert.match(llms, /10 Languages/)
   assert.match(llms, /vs-iconutil-image2icon/)
+  for (const locale of SITE_LOCALES) {
+    assert.ok(llms.includes(`${SITE_ORIGIN}${siteLocalePath('/', locale)}`), `Missing ${locale} in llms.txt`)
+  }
 })
 
 test('5. 源码级正交图标规范、零硬编码 UI 中文、字重 <= 600 与排版红线审计', async () => {
@@ -497,11 +549,22 @@ test('5. 源码级正交图标规范、零硬编码 UI 中文、字重 <= 600 �
     }
   }
 
-  // LocaleSelect 核心特征验证
+  // LocaleSelect 固定顺序、系统项 + 分隔线、URL 优先与单勾互斥的数据源验证
   const localeSelectSrc = await readFile(path.join(root, 'app/components/LocaleSelect.vue'), 'utf8')
-  assert.match(localeSelectSrc, /orderLocales/)
+  const sharedLanguageSrc = await readFile(path.join(root, 'shared/language.ts'), 'utf8')
+  const settingsModalSrc = await readFile(path.join(root, 'app/components/SettingsModal.vue'), 'utf8')
+  const appPageSrc = await readFile(path.join(root, 'app/pages/app.vue'), 'utf8')
+  const useI18nSrc = await readFile(path.join(root, 'app/composables/useI18n.ts'), 'utf8')
+  assert.doesNotMatch(sharedLanguageSrc, /export function (?:orderLocales|timeZoneLocale)/)
+  assert.doesNotMatch(localeSelectSrc, /orderLocales|timeZoneLocale|navigator\.languages|resolvedOptions\(\)\.timeZone/)
+  assert.match(localeSelectSrc, /routeQueryLang\.value \?\? languagePreference\.value/)
+  assert.match(localeSelectSrc, /<hr[\s\S]*?role="separator"[\s\S]*?h-px[\s\S]*?\/>/)
+  assert.match(localeSelectSrc, /delete query\.lang/)
   assert.match(localeSelectSrc, /:lang="loc"/)
   assert.match(localeSelectSrc, /name="globe"/)
+  assert.match(settingsModalSrc, /include-auto/)
+  assert.match(appPageSrc, /<LocaleSelect include-auto/)
+  assert.match(useI18nSrc, /localStorage\.removeItem\('primalcut_lang'\)/)
 
   // UiIcon v2 图标规范验证
   const uiIconSrc = await readFile(path.join(root, 'app/components/UiIcon.vue'), 'utf8')
@@ -522,4 +585,52 @@ test('5. 源码级正交图标规范、零硬编码 UI 中文、字重 <= 600 �
   ]) {
     assert.match(uiIconSrc, new RegExp(`\\b${iconSym}\\b`), `Missing v2 icon ${iconSym} in UiIcon.vue`)
   }
+})
+
+
+test('6. 公开页无系统项，应用内系统项 + 1px 分隔线 + routeQueryLang 单勾互斥真实 SSR', async () => {
+  const LocaleSelectMod = await compileSfcBundle('app/components/LocaleSelect.vue')
+
+  async function renderSelect(route, props = {}) {
+    globalThis.__seoRoute = route
+    const app = Vue.createSSRApp({
+      render: () => Vue.h(LocaleSelectMod.default, { label: 'Language', ...props }),
+    })
+    return renderToString(app)
+  }
+
+  const publicHtml = await renderSelect(
+    { path: '/', query: {} },
+    { locale: 'en', barePath: '/' },
+  )
+  assert.equal((publicHtml.match(/role="menuitemradio"/g) || []).length, 10)
+  assert.doesNotMatch(publicHtml, /role="separator"/)
+  assert.ok(!publicHtml.includes('>System</span>'))
+
+  let previousIndex = -1
+  for (const locale of LANGUAGES) {
+    const labelIndex = publicHtml.indexOf(`>${LANGUAGE_LABELS[locale]}</span>`)
+    assert.ok(labelIndex > previousIndex, `Language order mismatch at ${locale}`)
+    previousIndex = labelIndex
+  }
+
+  const autoHtml = await renderSelect(
+    { path: '/app', query: {} },
+    { includeAuto: true },
+  )
+  assert.equal((autoHtml.match(/role="menuitemradio"/g) || []).length, 11)
+  assert.match(autoHtml, /<hr[^>]*role="separator"[^>]*>/)
+  assert.ok(autoHtml.includes('>System</span>'))
+  const [beforeSeparator, afterSeparator] = autoHtml.split('<hr')
+  assert.equal((beforeSeparator.match(/aria-checked="true"/g) || []).length, 1)
+  assert.equal((afterSeparator.match(/aria-checked="true"/g) || []).length, 0)
+
+  const queryHtml = await renderSelect(
+    { path: '/app', query: { lang: 'ru' } },
+    { includeAuto: true },
+  )
+  const selectedOptions = queryHtml.match(/<button\b[^>]*aria-checked="true"[^>]*>/g) || []
+  assert.equal(selectedOptions.length, 1, 'URL language and System must never both be checked')
+  assert.match(selectedOptions[0], /lang="ru"/)
+  assert.equal((queryHtml.split('<hr')[0].match(/aria-checked="true"/g) || []).length, 0)
 })

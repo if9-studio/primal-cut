@@ -42,7 +42,7 @@ useHead(() => ({
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
-          <LocaleSelect :label="t('nav.langMenuLabel')" />
+          <LocaleSelect include-auto :label="t('nav.langMenuLabel')" />
           <NuxtLink
             :to="homeHref"
             class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"

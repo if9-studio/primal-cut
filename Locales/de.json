@@ -59,8 +59,8 @@
     "title": "Werkzeug-Einstellungen",
     "subtitle": "Sprache des Arbeitsbereichs und Standardparameter für den Zuschnitt festlegen",
     "languageLabel": "Sprache des Arbeitsbereichs",
-    "languageAuto": "Systemsprache folgen",
-    "languageHint": "Bei „Systemsprache folgen“ richtet sich PrimalCut nach Ihrem Browser und fällt für nicht unterstützte Sprachen auf English zurück. Öffentliche Seiten folgen dem URL-Pfad.",
+    "languageAuto": "System",
+    "languageHint": "Bei „System“ richtet sich PrimalCut nach Ihrem Browser und fällt für nicht unterstützte Sprachen auf English zurück. Öffentliche Seiten folgen dem URL-Pfad.",
     "defaultsTitle": "Standard-Ausgabeparameter",
     "close": "Fertig"
   },

@@ -3,7 +3,7 @@ import { isPublicSitePath, resolvePrimalCutSeoRedirect, siteCacheHeaders } from 
 
 /**
  * 公开官网 SEO 路径 301 收敛与边缘缓存洁净度中间件：
- * 1. `/en`、`/en/*`、`/zh/*`、`/zh-CN/*`、`/zh-TW/*`、尾部斜杠及公开页 `?lang=` 单跳 301 至规范路径；
+ * 1. `/en`、`/en/*`、`/zh/*`、`/zh-CN/*`、`/zh-TW/*`、`/pt*`、`/ru-RU/*`、尾部斜杠及公开页 `?lang=` 单跳 301 至规范路径；
  * 2. 严禁按 `Accept-Language` 对 `/` 做动态跳转；
  * 3. 匿名访问公开路径输出纯净 `Cache-Control: public`，零 `Set-Cookie`、零 `Vary: Cookie`。
  */
