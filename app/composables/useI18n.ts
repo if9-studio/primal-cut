@@ -49,7 +49,7 @@ export interface AvailableLanguageOption {
 }
 
 export function catalogFor(locale: Language): LocaleCatalog {
-  return messages[locale] ?? messages.en
+  return Object.hasOwn(messages, locale) ? messages[locale] : messages.en
 }
 
 export function tFor(

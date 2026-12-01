@@ -80,16 +80,16 @@ const displayBrand = computed(() =>
         </div>
 
         <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <a :href="if9HubHref(props.locale, '/legal/privacy')" target="_blank" rel="noopener" class="transition-colors hover:text-slate-800">
+          <a :href="if9HubHref(props.locale, '/legal/privacy')" target="_blank" rel="noopener noreferrer" class="transition-colors hover:text-slate-800">
             {{ c.footer.privacy }}
           </a>
-          <a :href="if9HubHref(props.locale, '/legal/terms')" target="_blank" rel="noopener" class="transition-colors hover:text-slate-800">
+          <a :href="if9HubHref(props.locale, '/legal/terms')" target="_blank" rel="noopener noreferrer" class="transition-colors hover:text-slate-800">
             {{ c.footer.terms }}
           </a>
-          <a :href="if9HubHref(props.locale, '/legal/refund')" target="_blank" rel="noopener" class="transition-colors hover:text-slate-800">
+          <a :href="if9HubHref(props.locale, '/legal/refund')" target="_blank" rel="noopener noreferrer" class="transition-colors hover:text-slate-800">
             {{ c.footer.refund }}
           </a>
-          <a :href="if9HubHref(props.locale)" target="_blank" rel="noopener" class="font-medium text-slate-700 transition-colors hover:text-slate-900">
+          <a :href="if9HubHref(props.locale)" target="_blank" rel="noopener noreferrer" class="font-medium text-slate-700 transition-colors hover:text-slate-900">
             <If9Text :text="c.footer.madeBy" />
           </a>
         </div>
