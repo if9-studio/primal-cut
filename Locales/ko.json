@@ -18,6 +18,7 @@
   "tool": {
     "dropTitle": "여기를 클릭하거나 PNG 이미지를 끌어다 놓으세요",
     "dropSubtitle": "PNG 형식만 지원, 파일당 최대 {maxMb} MB, 브라우저 로컬에서 처리됩니다",
+    "errorDimensions": "이미지 크기가 제한(한 변 16384픽셀, 총 3200만 화소)을 초과했습니다.",
     "errorNotPng": "올바른 PNG 이미지 파일(.png)을 업로드하세요",
     "errorTooLarge": "파일이 최대 용량({maxMb} MB)을 초과했습니다. 압축 후 다시 시도하세요.",
     "errorIcnsFailed": "ICNS 생성에 실패했습니다. PNG 파일이 손상되지 않았는지 확인하세요.",

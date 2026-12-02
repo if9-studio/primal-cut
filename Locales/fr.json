@@ -18,6 +18,7 @@
   "tool": {
     "dropTitle": "Cliquez ou déposez une image PNG ici",
     "dropSubtitle": "Format PNG uniquement, jusqu’à {maxMb} Mo par fichier, traitement local dans le navigateur",
+    "errorDimensions": "L’image dépasse la limite (16 384 pixels par côté et 32 mégapixels).",
     "errorNotPng": "Veuillez importer un fichier image PNG valide (.png)",
     "errorTooLarge": "Le fichier dépasse la limite de {maxMb} Mo. Compressez-le puis réessayez.",
     "errorIcnsFailed": "Échec de la génération ICNS. Vérifiez que le fichier PNG est valide.",

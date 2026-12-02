@@ -18,6 +18,7 @@
   "tool": {
     "dropTitle": "PNG-Datei hier ablegen oder auswählen",
     "dropSubtitle": "Nur PNG-Dateien bis {maxMb} MB, vollständige Verarbeitung lokal im Browser",
+    "errorDimensions": "Die Bildgröße überschreitet das Limit (16.384 Pixel pro Seite und 32 Megapixel).",
     "errorNotPng": "Bitte laden Sie eine gültige PNG-Bilddatei (.png) hoch",
     "errorTooLarge": "Die Datei überschreitet das Limit von {maxMb} MB. Bitte komprimieren und erneut versuchen.",
     "errorIcnsFailed": "ICNS-Erstellung fehlgeschlagen. Bitte prüfen Sie, ob die PNG-Datei intakt ist.",

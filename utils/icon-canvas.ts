@@ -1,7 +1,15 @@
+import { validImageDimensions } from './image-limits'
+
 export async function renderIcon(image: ImageBitmap, innerSize: number, pad: number, withRoundedCorners: boolean) {
+  const size = innerSize + 2 * pad
+  if (!validImageDimensions(image.width, image.height) || !validImageDimensions(size, size)
+    || !Number.isInteger(innerSize) || innerSize <= 0 || !Number.isInteger(pad) || pad < 0) {
+    throw new Error('Invalid image or canvas dimensions')
+  }
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = innerSize + 2 * pad
   try {
+    if (canvas.width !== size || canvas.height !== size) throw new Error('Canvas allocation failed')
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('Canvas context not available')
     const scale = Math.min(innerSize / image.width, innerSize / image.height)

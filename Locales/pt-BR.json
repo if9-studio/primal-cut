@@ -18,6 +18,7 @@
   "tool": {
     "dropTitle": "Clique ou arraste uma imagem PNG para cá",
     "dropSubtitle": "Somente PNG, até {maxMb} MB por arquivo, processado localmente no navegador",
+    "errorDimensions": "A imagem excede o limite (16.384 pixels por lado e 32 megapixels).",
     "errorNotPng": "Envie uma imagem PNG válida (.png)",
     "errorTooLarge": "O arquivo excede o limite de {maxMb} MB. Comprima-o e tente novamente.",
     "errorIcnsFailed": "Não foi possível gerar o ICNS. Verifique se o arquivo PNG está íntegro.",

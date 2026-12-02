@@ -18,6 +18,7 @@
   "tool": {
     "dropTitle": "點擊或拖曳 PNG 圖片到此處",
     "dropSubtitle": "僅支援 PNG 格式，單一檔案上限 {maxMb} MB，全程在瀏覽器本機完成",
+    "errorDimensions": "圖片尺寸超出限制（邊長最多 16384 像素，總計最多 3200 萬像素）。",
     "errorNotPng": "請上傳 PNG 格式的圖片檔案（.png）",
     "errorTooLarge": "檔案超過 {maxMb} MB 上限，請壓縮後再試",
     "errorIcnsFailed": "產生 ICNS 失敗，請檢查 PNG 檔案是否完整",
