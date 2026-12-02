@@ -168,7 +168,6 @@ export function useI18n(forcedLocale?: () => Language | undefined) {
   ])
 
   const productName = computed(() => productNameFor(effectiveLang.value))
-
   return {
     t,
     currentLang: effectiveLang,

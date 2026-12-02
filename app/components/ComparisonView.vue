@@ -90,9 +90,7 @@ const workbenchHref = computed(() =>
       <div class="absolute inset-0 -z-10 h-full w-full bg-white bg-[linear-gradient(to_right,#f1f5f9_1px,transparent_1px),linear-gradient(to_bottom,#f1f5f9_1px,transparent_1px)] bg-[size:6rem_4rem]"></div>
       <div class="absolute inset-0 bg-[radial-gradient(circle_800px_at_50%_180px,#E0F2FE,transparent)] opacity-60"></div>
     </div>
-
     <SiteHeader :locale="props.locale" bare-path="/vs-iconutil-image2icon" />
-
     <main class="relative z-10 mx-auto w-full max-w-5xl flex-1 space-y-12 px-5 py-12 sm:py-16">
       <div class="max-w-3xl space-y-3">
         <p class="font-mono text-xs tracking-wide text-slate-400">{{ page.eyebrow }}</p>
@@ -103,7 +101,6 @@ const workbenchHref = computed(() =>
           {{ page.lead }}
         </p>
       </div>
-
       <!-- Comparison Table -->
       <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-[0_2px_12px_-4px_rgba(0,0,0,0.04)]">
         <table class="w-full border-collapse text-left text-sm">
@@ -125,7 +122,6 @@ const workbenchHref = computed(() =>
           </tbody>
         </table>
       </div>
-
       <!-- Decision Cards -->
       <section class="grid gap-6 lg:grid-cols-2">
         <div class="rounded-2xl border border-slate-200 bg-white p-6 sm:p-7">
@@ -138,7 +134,6 @@ const workbenchHref = computed(() =>
             </li>
           </ul>
         </div>
-
         <div class="rounded-2xl border border-slate-200 bg-white/85 p-6 sm:p-7">
           <h2 class="text-lg font-semibold tracking-tight text-slate-900">
             {{ page.whenOtherTitle }}
@@ -151,7 +146,6 @@ const workbenchHref = computed(() =>
           </ul>
         </div>
       </section>
-
       <!-- CTA -->
       <section class="rounded-2xl border border-slate-200 bg-white p-7 sm:p-9">
         <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
@@ -181,7 +175,6 @@ const workbenchHref = computed(() =>
         </div>
       </section>
     </main>
-
     <SiteFooter :locale="props.locale" />
   </div>
 </template>

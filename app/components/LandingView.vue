@@ -115,7 +115,6 @@ useSeoMeta({
             {{ c.landing.specsLead }}
           </p>
         </div>
-
         <div class="grid gap-5 sm:grid-cols-2">
           <article
             v-for="item in c.landing.specs"
@@ -131,7 +130,6 @@ useSeoMeta({
           </article>
         </div>
       </section>
-
       <!-- 3-Step Workflow -->
       <section class="space-y-8 rounded-3xl border border-slate-200/80 bg-white/85 p-7 sm:p-9">
         <div class="max-w-2xl space-y-2">
@@ -142,7 +140,6 @@ useSeoMeta({
             {{ c.landing.workflowLead }}
           </p>
         </div>
-
         <div class="grid gap-6 md:grid-cols-3">
           <div
             v-for="step in c.landing.steps"
@@ -155,7 +152,6 @@ useSeoMeta({
           </div>
         </div>
       </section>
-
       <!-- FAQ -->
       <section class="space-y-8">
         <div class="max-w-2xl space-y-2">
@@ -166,7 +162,6 @@ useSeoMeta({
             {{ c.landing.faqLead }}
           </p>
         </div>
-
         <div class="grid gap-4 md:grid-cols-2">
           <article
             v-for="faq in c.landing.faqItems"
@@ -178,10 +173,8 @@ useSeoMeta({
           </article>
         </div>
       </section>
-
       <LandingCallouts :locale="props.locale" />
     </main>
-
     <SiteFooter :locale="props.locale" />
   </div>
 </template>
