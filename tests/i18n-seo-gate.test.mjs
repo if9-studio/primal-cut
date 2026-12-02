@@ -553,6 +553,7 @@ test('5. 源码级正交图标规范、零硬编码 UI 中文、字重 <= 600 �
 
   // LocaleSelect 固定顺序、系统项 + 分隔线、URL 优先与单勾互斥的数据源验证
   const localeSelectSrc = await readFile(path.join(root, 'app/components/LocaleSelect.vue'), 'utf8')
+  const localeMenuSrc = await readFile(path.join(root, 'app/components/LocaleSelectMenu.vue'), 'utf8')
   const sharedLanguageSrc = await readFile(path.join(root, 'shared/language.ts'), 'utf8')
   const settingsModalSrc = await readFile(path.join(root, 'app/components/SettingsModal.vue'), 'utf8')
   const appPageSrc = await readFile(path.join(root, 'app/pages/app.vue'), 'utf8')
@@ -560,9 +561,9 @@ test('5. 源码级正交图标规范、零硬编码 UI 中文、字重 <= 600 �
   assert.doesNotMatch(sharedLanguageSrc, /export function (?:orderLocales|timeZoneLocale)/)
   assert.doesNotMatch(localeSelectSrc, /orderLocales|timeZoneLocale|navigator\.languages|resolvedOptions\(\)\.timeZone/)
   assert.match(localeSelectSrc, /routeQueryLang\.value \?\? languagePreference\.value/)
-  assert.match(localeSelectSrc, /<hr[\s\S]*?role="separator"[\s\S]*?h-px[\s\S]*?\/>/)
+  assert.match(localeMenuSrc, /<hr[\s\S]*?role="separator"[\s\S]*?h-px[\s\S]*?\/>/)
   assert.match(localeSelectSrc, /delete query\.lang/)
-  assert.match(localeSelectSrc, /:lang="loc"/)
+  assert.match(localeMenuSrc, /:lang="loc"/)
   assert.match(localeSelectSrc, /name="globe"/)
   assert.match(settingsModalSrc, /include-auto/)
   assert.match(appPageSrc, /<LocaleSelect include-auto/)
