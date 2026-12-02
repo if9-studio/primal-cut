@@ -178,4 +178,3 @@ export function if9HubHref(locale: SiteLocale, barePath = '/'): string {
   if (!seg) return `${IF9_ORIGIN}${clean}`
   return clean === '/' ? `${IF9_ORIGIN}/${seg}` : `${IF9_ORIGIN}/${seg}${clean}`
 }
-

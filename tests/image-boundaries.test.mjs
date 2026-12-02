@@ -76,20 +76,20 @@ test('rapid replacement and disposal close every superseded bitmap', async () =>
   const bitmap = () => ({ width: 2, height: 1, closed: 0, close() { this.closed++ } })
   try {
     const decoder = createImageDecoder()
-    const first = decoder.decode('first')
-    await Promise.resolve()
-    const second = decoder.decode('second')
+    const first = decoder.decode(pngHeader(2, 1))
+    while (requests.length < 1) await new Promise(resolve => setImmediate(resolve))
+    const second = decoder.decode(pngHeader(2, 1))
     const old = bitmap()
     requests[0].resolve(old)
     assert.equal(await first, null)
-    await Promise.resolve()
+    while (requests.length < 2) await new Promise(resolve => setImmediate(resolve))
     assert.equal(requests[1].options.imageOrientation, 'from-image')
     const current = bitmap()
     requests[1].resolve(current)
     assert.equal(await second, current)
     assert.equal(old.closed, 1)
-    const third = decoder.decode('third')
-    await Promise.resolve()
+    const third = decoder.decode(pngHeader(2, 1))
+    while (requests.length < 3) await new Promise(resolve => setImmediate(resolve))
     assert.equal(current.closed, 1)
     decoder.dispose()
     const late = bitmap()
@@ -97,6 +97,45 @@ test('rapid replacement and disposal close every superseded bitmap', async () =>
     assert.equal(await third, null)
     assert.equal(late.closed, 1)
   } finally { delete globalThis.createImageBitmap }
+})
+
+test('decoder rejects SVG and oversized PNG before invoking the browser decoder', async () => {
+  let calls = 0
+  globalThis.createImageBitmap = () => { calls++; throw new Error('unexpected decode') }
+  try {
+    const decoder = createImageDecoder()
+    for (const svg of [
+      '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><image href="javascript:alert(1)"/></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><image href="https://example.com/x"/></svg>',
+    ]) await assert.rejects(decoder.decode(new Blob([svg], { type: 'image/png' })), /Invalid PNG/)
+    await assert.rejects(decoder.decode(pngHeader(16000, 2001)), /dimensions/)
+    assert.equal(calls, 0)
+  } finally { delete globalThis.createImageBitmap }
+})
+
+test('decoder forces PNG media type and closes an oversized decoded bitmap', async () => {
+  const bitmap = { width: 16000, height: 2001, closed: 0, close() { this.closed++ } }
+  globalThis.createImageBitmap = async blob => {
+    assert.equal(blob.type, 'image/png')
+    return bitmap
+  }
+  try {
+    const input = new Blob([await pngHeader(1, 1).arrayBuffer()], { type: 'image/svg+xml' })
+    await assert.rejects(createImageDecoder().decode(input), /dimensions/)
+    assert.equal(bitmap.closed, 1)
+  } finally { delete globalThis.createImageBitmap }
+})
+
+test('canvas rejects zero and excessive output bounds before allocation', async () => {
+  let allocations = 0
+  globalThis.document = { createElement() { allocations++; throw new Error('unexpected allocation') } }
+  try {
+    for (const [inner, pad] of [[0, 0], [16, -1], [6000, 0], [16, 9000]]) {
+      await assert.rejects(renderIcon({ width: 1, height: 1 }, inner, pad, true), /dimensions/)
+    }
+    assert.equal(allocations, 0)
+  } finally { delete globalThis.document }
 })
 
 test('downloads revoke each object URL, including setup failures', async () => {
