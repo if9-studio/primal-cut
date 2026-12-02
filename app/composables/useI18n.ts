@@ -16,22 +16,17 @@ import {
 } from '~~/shared/language'
 import { messages } from '~~/shared/locale-catalog'
 export { catalogFor, listFor, tFor } from '~~/shared/locale-catalog'
-
 interface AvailableLanguageOption { code: LanguagePreference; name: string; lang: string }
-
 import { parsePublicSeoPath } from '~~/shared/site-routes'
-
 function readServerEnvLanguage(): Language | null {
   if (typeof process === 'undefined') return null
   return normalizeLanguage(process.env?.PRIMALCUT_LANGUAGE)
 }
-
 function readRouteQueryLanguage(path: string, langQuery: unknown): Language | null {
   if (parsePublicSeoPath(path).isPublicSeo) return null
   const raw = Array.isArray(langQuery) ? langQuery[0] : langQuery
   return normalizeLanguage(raw)
 }
-
 export function useI18n(forcedLocale?: () => Language | undefined) {
   const route = useRoute()
 

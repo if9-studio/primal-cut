@@ -2,6 +2,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { createImageDecoder } from '~~/utils/image-decoder'
 import { exportIcon } from '~~/utils/icon-export'
 import { downloadBlob } from '~~/utils/file'
+import { sanitizeBaseName } from '~~/utils/export-names'
 import { readPngDimensions, validImageDimensions } from '~~/utils/image-limits'
 import { useI18n } from '~/composables/useI18n'
 import type { Language } from '~~/shared/language'
@@ -127,7 +128,7 @@ const convert = async () => {
 
   try {
     const rawName = customBaseName.value.trim() || file.value.name.replace(/\.[^/.]+$/, '') || 'icon'
-    const safeFilename = rawName.replace(/[\\/:*?"<>|]/g, '-')
+    const safeFilename = sanitizeBaseName(rawName)
 
     const format = conversionType.value
     const blob = await exportIcon(file.value, bitmap, {
