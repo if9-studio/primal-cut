@@ -1,188 +1,17 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { exportIcon } from '~~/utils/icon-export'
-import IconPresetOptions from './IconPresetOptions.vue'
-import { downloadBlob } from '~~/utils/file'
-import { useI18n } from '~/composables/useI18n'
 import type { Language } from '~~/shared/language'
+import { useIconTool } from '~/composables/useIconTool'
+import IconPresetOptions from './IconPresetOptions.vue'
+import IconDropZone from './IconDropZone.vue'
 import UiIcon from './UiIcon.vue'
 import SettingsModal from './SettingsModal.vue'
 
-interface ExportRecord {
-  id: string
-  filename: string
-  format: 'icns' | 'png-set'
-  bytes: number
-  timestamp: string
-}
-
-const props = withDefaults(
-  defineProps<{
-    locale?: Language
-    allowLanguageSetting?: boolean
-  }>(),
-  {
-    locale: undefined,
-    allowLanguageSetting: false,
-  },
-)
-
-const MAX_FILE_BYTES = 10 * 1024 * 1024
-const { t, currentLang } = useI18n(() => props.locale)
-
-const file = ref<File | null>(null)
-const fileDimensions = ref<{ width: number; height: number } | null>(null)
-const customBaseName = ref('')
-const editingName = ref(false)
-const fileInput = ref<HTMLInputElement | null>(null)
-
-const conversionType = ref<'icns' | 'png-set'>('icns')
-const showOptions = ref(false)
-const useRoundedCorners = ref(true)
-const useSafePadding = ref(true)
-const pngPreset = ref<'extension' | 'macos'>('extension')
-const showSettings = ref(false)
-
-const isDragging = ref(false)
-const isConverting = ref(false)
-const error = ref<string | null>(null)
-const exportsHistory = ref<ExportRecord[]>([])
-
-const activeLocale = computed(() => props.locale ?? currentLang.value)
-
-const formatNumber = (val: number, digits = 1) => {
-  try {
-    return new Intl.NumberFormat(activeLocale.value, {
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
-    }).format(val)
-  } catch {
-    return val.toFixed(digits)
-  }
-}
-
-let bitmap: ImageBitmap | null = null
-let selection = 0
-const lifetime = new AbortController()
-
-const acceptPngFile = async (candidate: File | undefined | null) => {
-  if (!candidate || isConverting.value) return
-  const current = ++selection
-  if (candidate.size > MAX_FILE_BYTES) {
-    error.value = t('tool.errorTooLarge', { maxMb: 10 })
-    return
-  }
-  try {
-    const signature = new Uint8Array(await candidate.slice(0, 8).arrayBuffer())
-    const expected = [137, 80, 78, 71, 13, 10, 26, 10]
-    if (current !== selection) return
-    if (!expected.every((byte, i) => byte === signature[i])) {
-      error.value = t('tool.errorNotPng')
-      return
-    }
-    const decoded = await createImageBitmap(candidate)
-    if (current !== selection) {
-      decoded.close()
-      return
-    }
-    bitmap?.close()
-    bitmap = decoded
-    fileDimensions.value = { width: decoded.width, height: decoded.height }
-  } catch {
-    if (current === selection) error.value = t('tool.errorNotPng')
-    return
-  }
-  file.value = candidate
-  customBaseName.value = candidate.name.replace(/\.[^/.]+$/, '') || 'icon'
-  editingName.value = false
-  error.value = null
-}
-
-const clearCurrentFile = () => {
-  if (isConverting.value) return
-  selection++
-  bitmap?.close()
-  bitmap = null
-  file.value = null
-  fileDimensions.value = null
-  customBaseName.value = ''
-  editingName.value = false
-  error.value = null
-  if (fileInput.value) fileInput.value.value = ''
-}
-
-const handleDrop = (e: DragEvent) => {
-  isDragging.value = false
-  acceptPngFile(e.dataTransfer?.files[0])
-}
-
-const handleFileSelect = (e: Event) => {
-  const target = e.target as HTMLInputElement
-  acceptPngFile(target.files?.[0])
-}
-
-const pushExportHistory = (filename: string, format: 'icns' | 'png-set', bytes: number) => {
-  let timeStr = ''
-  try {
-    timeStr = new Intl.DateTimeFormat(activeLocale.value, {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    }).format(new Date())
-  } catch {
-    timeStr = new Date().toTimeString().slice(0, 8)
-  }
-  exportsHistory.value.unshift({
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    filename,
-    format,
-    bytes,
-    timestamp: timeStr,
-  })
-  if (exportsHistory.value.length > 6) {
-    exportsHistory.value.length = 6
-  }
-}
-
-const convert = async () => {
-  if (!file.value || !bitmap || isConverting.value) return
-  selection++
-
-  isConverting.value = true
-  error.value = null
-
-  try {
-    const rawName = customBaseName.value.trim() || file.value.name.replace(/\.[^/.]+$/, '') || 'icon'
-    const safeFilename = rawName.replace(/[\\/:*?"<>|]/g, '-')
-
-    const format = conversionType.value
-    const blob = await exportIcon(file.value, bitmap, {
-      format, preset: pngPreset.value, rounded: useRoundedCorners.value, padding: useSafePadding.value,
-    }, lifetime.signal)
-    if (lifetime.signal.aborted) return
-    if (!blob) throw new Error(t('tool.errorIcnsFailed'))
-    const outputName = format === 'icns' ? `${safeFilename}.icns` : `${safeFilename}-icons.zip`
-    downloadBlob(blob, outputName)
-    pushExportHistory(outputName, format, blob.size)
-  } catch (e: unknown) {
-    if (lifetime.signal.aborted) return
-    console.error(e)
-    error.value = e instanceof Error && e.message ? e.message : t('tool.errorConvertFailed')
-  } finally {
-    isConverting.value = false
-  }
-}
-
-onBeforeUnmount(() => {
-  selection++
-  lifetime.abort()
-  bitmap?.close()
-  bitmap = null
+const props = withDefaults(defineProps<{ locale?: Language; allowLanguageSetting?: boolean }>(), {
+  locale: undefined, allowLanguageSetting: false,
 })
-
-watch(activeLocale, () => {
-  error.value = null
-})
+const { t, file, fileDimensions, customBaseName, editingName, conversionType, showOptions,
+  useRoundedCorners, useSafePadding, pngPreset, showSettings, isConverting, error,
+  exportsHistory, formatNumber, clearCurrentFile, acceptPngFile, convert } = useIconTool(() => props.locale)
 </script>
 
 <template>
@@ -219,69 +48,8 @@ watch(activeLocale, () => {
           </div>
         </div>
 
-        <!-- Drop Zone -->
-        <div
-          class="group relative cursor-pointer overflow-hidden rounded-2xl border border-dashed p-8 text-center transition-all duration-300 sm:p-10"
-          :class="[
-            isDragging
-              ? 'scale-[1.01] border-sky-400 bg-sky-50/40'
-              : 'border-slate-200 hover:border-sky-300 hover:bg-slate-50/60',
-          ]"
-          @dragover.prevent="isDragging = true"
-          @dragleave.prevent="isDragging = false"
-          @drop.prevent="handleDrop"
-          @click="fileInput?.click()"
-        >
-          <input
-            ref="fileInput"
-            type="file"
-            accept="image/png"
-            class="hidden"
-            @change="handleFileSelect"
-          />
-
-          <!-- Empty State -->
-          <div v-if="!file" class="flex flex-col items-center space-y-4 transition-transform duration-300 group-hover:-translate-y-0.5">
-            <div class="rounded-2xl border border-slate-100 bg-white p-4 text-slate-400 shadow-sm transition-all duration-300 group-hover:border-sky-100 group-hover:text-sky-600 group-hover:shadow-md">
-              <UiIcon name="upload" :size="32" :stroke-width="1.5" />
-            </div>
-            <div class="space-y-1.5">
-              <p class="text-base font-medium text-slate-700 sm:text-lg">{{ t('tool.dropTitle') }}</p>
-              <p class="text-xs text-slate-500 sm:text-sm">{{ t('tool.dropSubtitle', { maxMb: 10 }) }}</p>
-            </div>
-          </div>
-
-          <!-- File Selected State -->
-          <div v-else class="flex flex-col items-center space-y-4">
-            <div class="relative">
-              <div class="rounded-2xl border border-emerald-100 bg-white p-4 text-emerald-600 shadow-sm">
-                <UiIcon name="image" :size="32" :stroke-width="1.5" />
-              </div>
-              <button
-                type="button"
-                :aria-label="t('tool.clearFile')"
-                :title="t('tool.clearFile')"
-                class="absolute -top-2 -right-2 rounded-full border border-slate-200 bg-white p-1.5 text-slate-400 shadow-sm transition-colors hover:border-rose-200 hover:text-rose-600"
-                @click.stop="clearCurrentFile"
-              >
-                <UiIcon name="trash" :size="13" />
-              </button>
-            </div>
-
-            <div class="space-y-1">
-              <p class="max-w-xs truncate text-base font-medium text-slate-800 sm:max-w-sm sm:text-lg">{{ file.name }}</p>
-              <p v-if="fileDimensions" class="text-xs text-slate-500 tabular-nums sm:text-sm">
-                {{ t('tool.fileMeta', { width: fileDimensions.width, height: fileDimensions.height, kb: formatNumber(file.size / 1024, 1) }) }}
-              </p>
-              <p v-else class="text-xs text-slate-500 tabular-nums sm:text-sm">
-                {{ formatNumber(file.size / 1024, 1) }} {{ t('common.kbUnit') }}
-              </p>
-              <p class="text-xs text-emerald-700 tabular-nums">
-                {{ t('tool.selectedFileCount', { count: 1 }) }}
-              </p>
-            </div>
-          </div>
-        </div>
+        <IconDropZone :file="file" :file-dimensions="fileDimensions" :locale="props.locale"
+          :format-number="formatNumber" @select="acceptPngFile" @clear="clearCurrentFile" />
 
         <!-- Output Filename Rename Bar (visible when file loaded) -->
         <div v-if="file" class="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">

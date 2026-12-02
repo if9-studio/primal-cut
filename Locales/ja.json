@@ -18,6 +18,7 @@
   "tool": {
     "dropTitle": "PNG 画像をクリックまたはドロップ",
     "dropSubtitle": "PNG 形式のみ・最大 {maxMb} MB まで対応。処理はすべてブラウザ内で完結します",
+    "errorDimensions": "画像サイズが上限（各辺 16384 ピクセル、合計 3200 万画素）を超えています。",
     "errorNotPng": "PNG 形式の画像ファイル（.png）を選択してください",
     "errorTooLarge": "ファイルサイズが上限の {maxMb} MB を超えています",
     "errorIcnsFailed": "ICNS の生成に失敗しました。PNG ファイルが破損していないかご確認ください",

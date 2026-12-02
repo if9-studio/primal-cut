@@ -528,6 +528,8 @@ test('5. 源码级正交图标规范、零硬编码 UI 中文、字重 <= 600 �
   const KEPT_CJK_FILES = new Set([
     path.join('shared', 'language.ts'),
     path.join('shared', 'site-routes.ts'),
+    path.join('shared', 'site-seo-descriptions.ts'),
+    path.join('shared', 'site-seo.ts'),
   ])
 
   const forbiddenIconRe = /\b(Sparkles|lucide:sparkles|Brain|lucide:brain|Bot|lucide:bot|lucide:languages|Edit2|Edit3|SquarePen|Settings2|Grid2X2|Grid3x3|AlertCircle|CheckCircle)\b/

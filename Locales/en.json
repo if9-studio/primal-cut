@@ -18,6 +18,7 @@
   "tool": {
     "dropTitle": "Click or drop a PNG image here",
     "dropSubtitle": "PNG only, up to {maxMb} MB per file, processed locally in your browser",
+    "errorDimensions": "Image dimensions exceed the supported limit (16,384 px per side and 32 megapixels).",
     "errorNotPng": "Please upload a valid PNG image (.png)",
     "errorTooLarge": "File exceeds the {maxMb} MB limit. Please compress and try again.",
     "errorIcnsFailed": "Failed to generate ICNS. Please verify the PNG file is intact.",

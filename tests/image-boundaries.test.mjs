@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { build } from 'esbuild'
+
+async function load(file) {
+  const result = await build({ entryPoints: [file], bundle: true, platform: 'node', format: 'esm', write: false })
+  return import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString('base64')}`)
+}
+const { validImageDimensions, readPngDimensions, MAX_IMAGE_PIXELS } = await load('utils/image-limits.ts')
+const { renderIcon } = await load('utils/icon-canvas.ts')
+
+function pngHeader(width, height) {
+  const bytes = new Uint8Array(24)
+  bytes.set([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82])
+  const view = new DataView(bytes.buffer)
+  view.setUint32(16, width)
+  view.setUint32(20, height)
+  return new Blob([bytes])
+}
+
+test('PNG dimensions are inspected before decoding', async () => {
+  assert.deepEqual(await readPngDimensions(pngHeader(16385, 2)), { width: 16385, height: 2 })
+  await assert.rejects(readPngDimensions(new Blob(['broken'])))
+  const bad = new Uint8Array(await pngHeader(1, 1).arrayBuffer())
+  bad[12] = 0
+  await assert.rejects(readPngDimensions(new Blob([bad])))
+})
+
+test('dimension limits reject zero, oversize, and excessive area', () => {
+  assert.equal(validImageDimensions(16000, 2000), true)
+  assert.equal(16000 * 2000, MAX_IMAGE_PIXELS)
+  for (const [w, h] of [[0, 1], [16385, 1], [16000, 2001], [1.5, 2], [NaN, 3]]) {
+    assert.equal(validImageDimensions(w, h), false)
+  }
+})
+
+test('canvas rejects unsafe dimensions and releases backing store on failure', async () => {
+  let canvas
+  globalThis.document = { createElement() { canvas = { width: 0, height: 0, getContext: () => null }; return canvas } }
+  try {
+    await assert.rejects(renderIcon({ width: 16385, height: 1 }, 16, 0, false), /dimensions/)
+    assert.equal(canvas, undefined)
+    await assert.rejects(renderIcon({ width: 1, height: 1 }, 16, 0, false), /context/)
+    assert.equal(canvas.width, 0)
+    assert.equal(canvas.height, 0)
+  } finally { delete globalThis.document }
+})
