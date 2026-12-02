@@ -7,8 +7,8 @@ export async function renderIcon(image: ImageBitmap, innerSize: number, pad: num
     throw new Error('Invalid image or canvas dimensions')
   }
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = innerSize + 2 * pad
   try {
+    canvas.width = canvas.height = innerSize + 2 * pad
     if (canvas.width !== size || canvas.height !== size) throw new Error('Canvas allocation failed')
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('Canvas context not available')

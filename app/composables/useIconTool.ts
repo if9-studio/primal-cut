@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { createImageDecoder } from '~~/utils/image-decoder'
 import { exportIcon } from '~~/utils/icon-export'
 import { downloadBlob } from '~~/utils/file'
 import { readPngDimensions, validImageDimensions } from '~~/utils/image-limits'
@@ -43,11 +44,12 @@ const formatNumber = (val: number, digits = 1) => {
 let bitmap: ImageBitmap | null = null
 let selection = 0
 const lifetime = new AbortController()
-let decoding: Promise<void> = Promise.resolve()
+const decoder = createImageDecoder()
 
 const acceptPngFile = async (candidate: File | undefined | null) => {
   if (!candidate || isConverting.value) return
   const current = ++selection
+  decoder.invalidate()
   if (candidate.size > MAX_FILE_BYTES) {
     error.value = t('tool.errorTooLarge', { maxMb: 10 })
     return
@@ -59,32 +61,18 @@ const acceptPngFile = async (candidate: File | undefined | null) => {
       error.value = t('tool.errorDimensions')
       return
     }
-    // Serialize decodes so rapid drops never allocate several full-size bitmaps at once.
-    const previous = decoding
-    let release!: () => void
-    decoding = new Promise<void>((resolve) => { release = resolve })
-    await previous
-    try {
-      if (current !== selection) return
-      bitmap?.close()
-      bitmap = null
-      file.value = null
-      fileDimensions.value = null
-      const decoded = await createImageBitmap(candidate, { imageOrientation: 'from-image' })
-      if (current !== selection || lifetime.signal.aborted) {
-        decoded.close()
-        return
-      }
-      if (!validImageDimensions(decoded.width, decoded.height)) {
-        decoded.close()
-        error.value = t('tool.errorDimensions')
-        return
-      }
-      bitmap = decoded
-      fileDimensions.value = { width: decoded.width, height: decoded.height }
-    } finally {
-      release()
+    file.value = null
+    fileDimensions.value = null
+    bitmap = null
+    const decoded = await decoder.decode(candidate)
+    if (!decoded || current !== selection || lifetime.signal.aborted) return
+    if (!validImageDimensions(decoded.width, decoded.height)) {
+      decoder.clear()
+      error.value = t('tool.errorDimensions')
+      return
     }
+    bitmap = decoded
+    fileDimensions.value = { width: decoded.width, height: decoded.height }
   } catch {
     if (current === selection) error.value = t('tool.errorNotPng')
     return
@@ -98,7 +86,7 @@ const acceptPngFile = async (candidate: File | undefined | null) => {
 const clearCurrentFile = () => {
   if (isConverting.value) return
   selection++
-  bitmap?.close()
+  decoder.clear()
   bitmap = null
   file.value = null
   fileDimensions.value = null
@@ -162,7 +150,7 @@ const convert = async () => {
 onBeforeUnmount(() => {
   selection++
   lifetime.abort()
-  bitmap?.close()
+  decoder.dispose()
   bitmap = null
 })
 

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import {
-  LANGUAGES,
   LANGUAGE_LABELS,
   normalizeLanguage,
   normalizeLanguagePreference,
@@ -11,6 +10,7 @@ import {
 import { parsePublicSeoPath, siteLocalePath, type PublicBarePath } from '~~/shared/site-routes'
 import { useI18n } from '~/composables/useI18n'
 import UiIcon from './UiIcon.vue'
+import LocaleSelectMenu from './LocaleSelectMenu.vue'
 
 const props = withDefaults(defineProps<{
   locale?: Language
@@ -83,8 +83,6 @@ const activeFieldLang = computed(() => {
   }
   return activeValue.value === 'auto' ? currentLang.value : activeValue.value
 })
-
-const displayedLocales: readonly Language[] = LANGUAGES
 
 function selectOption(raw: LanguagePreference) {
   open.value = false
@@ -173,65 +171,8 @@ function selectOption(raw: LanguagePreference) {
       <UiIcon name="globe" :size="16" :stroke-width="1.75" />
     </button>
 
-    <div
-      v-show="open"
-      role="menu"
-      :aria-label="props.label"
-      class="absolute top-full z-50 mt-2 min-w-[10.5rem] rounded-xl border border-slate-200 bg-white p-1.5 shadow-[0_10px_30px_-8px_rgba(15,23,42,0.14)]"
-      :class="props.fullWidth ? 'left-0 w-full' : 'right-0'"
-    >
-      <button
-        v-if="props.includeAuto"
-        type="button"
-        role="menuitemradio"
-        :aria-checked="activeValue === 'auto'"
-        :aria-current="activeValue === 'auto' ? 'true' : undefined"
-        :lang="currentLang"
-        class="flex h-9 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-left text-sm outline-none transition-colors"
-        :class="activeValue === 'auto'
-          ? 'bg-black/[0.05] font-medium text-slate-900'
-          : 'text-slate-600 hover:bg-black/[0.04] hover:text-slate-900'"
-        @click="selectOption('auto')"
-      >
-        <span class="whitespace-nowrap">{{ t('settings.languageAuto') }}</span>
-        <UiIcon
-          v-if="activeValue === 'auto'"
-          name="check"
-          :size="14"
-          :stroke-width="2"
-          class="shrink-0 text-slate-900"
-        />
-      </button>
-
-      <hr
-        v-if="props.includeAuto"
-        role="separator"
-        class="mx-1 my-1 h-px border-0 bg-slate-200/80"
-      />
-
-      <button
-        v-for="loc in displayedLocales"
-        :key="loc"
-        type="button"
-        role="menuitemradio"
-        :aria-checked="loc === activeValue"
-        :aria-current="loc === activeValue ? 'true' : undefined"
-        :lang="loc"
-        class="flex h-9 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-left text-sm outline-none transition-colors"
-        :class="loc === activeValue
-          ? 'bg-black/[0.05] font-medium text-slate-900'
-          : 'text-slate-600 hover:bg-black/[0.04] hover:text-slate-900'"
-        @click="selectOption(loc)"
-      >
-        <span class="whitespace-nowrap">{{ LANGUAGE_LABELS[loc] }}</span>
-        <UiIcon
-          v-if="loc === activeValue"
-          name="check"
-          :size="14"
-          :stroke-width="2"
-          class="shrink-0 text-slate-900"
-        />
-      </button>
-    </div>
+    <LocaleSelectMenu :open="open" :label="props.label" :full-width="props.fullWidth"
+      :include-auto="props.includeAuto" :current-lang="currentLang" :active-value="activeValue"
+      @select="selectOption" />
   </div>
 </template>

@@ -45,3 +45,77 @@ test('canvas rejects unsafe dimensions and releases backing store on failure', a
     assert.equal(canvas.height, 0)
   } finally { delete globalThis.document }
 })
+
+const { createImageDecoder } = await load('utils/image-decoder.ts')
+const { downloadBlob } = await load('utils/file.ts')
+
+test('oriented bitmap dimensions drive the rendered image bounds', async () => {
+  const draws = []
+  const canvases = []
+  globalThis.document = { createElement() {
+    const canvas = { width: 0, height: 0, getContext: () => ({ drawImage: (...args) => draws.push(args) }),
+      toBlob: callback => callback(new Blob(['png'])) }
+    canvases.push(canvas)
+    return canvas
+  } }
+  try {
+    // Orientations 5–8 transpose the original 400×200 dimensions on decode.
+    for (const orientation of [5, 6, 7, 8]) {
+      const image = { width: 200, height: 400, orientation }
+      await renderIcon(image, 100, 0, false)
+      assert.deepEqual(draws.at(-1), [image, 25, 0, 50, 100])
+      assert.equal(canvases.at(-1).width, 0)
+      assert.equal(canvases.at(-1).height, 0)
+    }
+  } finally { delete globalThis.document }
+})
+
+test('rapid replacement and disposal close every superseded bitmap', async () => {
+  const requests = []
+  globalThis.createImageBitmap = (file, options) => new Promise(resolve => requests.push({ file, options, resolve }))
+  const bitmap = () => ({ width: 2, height: 1, closed: 0, close() { this.closed++ } })
+  try {
+    const decoder = createImageDecoder()
+    const first = decoder.decode('first')
+    await Promise.resolve()
+    const second = decoder.decode('second')
+    const old = bitmap()
+    requests[0].resolve(old)
+    assert.equal(await first, null)
+    await Promise.resolve()
+    assert.equal(requests[1].options.imageOrientation, 'from-image')
+    const current = bitmap()
+    requests[1].resolve(current)
+    assert.equal(await second, current)
+    assert.equal(old.closed, 1)
+    const third = decoder.decode('third')
+    await Promise.resolve()
+    assert.equal(current.closed, 1)
+    decoder.dispose()
+    const late = bitmap()
+    requests[2].resolve(late)
+    assert.equal(await third, null)
+    assert.equal(late.closed, 1)
+  } finally { delete globalThis.createImageBitmap }
+})
+
+test('downloads revoke each object URL, including setup failures', async () => {
+  const originalCreate = URL.createObjectURL, originalRevoke = URL.revokeObjectURL
+  const revoked = []
+  let count = 0
+  URL.createObjectURL = () => `blob:${++count}`
+  URL.revokeObjectURL = url => revoked.push(url)
+  globalThis.document = { body: { appendChild() {} }, createElement() { return { click() {}, remove() {} } } }
+  try {
+    downloadBlob(new Blob(), 'one')
+    downloadBlob(new Blob(), 'two')
+    document.createElement = () => { throw new Error('failed') }
+    assert.throws(() => downloadBlob(new Blob(), 'three'), /failed/)
+    await new Promise(resolve => setTimeout(resolve, 10))
+    assert.deepEqual(revoked, ['blob:1', 'blob:2', 'blob:3'])
+  } finally {
+    URL.createObjectURL = originalCreate
+    URL.revokeObjectURL = originalRevoke
+    delete globalThis.document
+  }
+})
