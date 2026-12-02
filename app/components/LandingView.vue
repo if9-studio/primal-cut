@@ -12,24 +12,20 @@ import PrimalCutTool from './PrimalCutTool.vue'
 import SiteFooter from './SiteFooter.vue'
 import SiteHeader from './SiteHeader.vue'
 import UiIcon from './UiIcon.vue'
-
 const props = withDefaults(
   defineProps<{
     locale?: SiteLocale
   }>(),
   { locale: 'en' },
 )
-
 const requestUrl = useRequestURL()
 const siteOrigin = computed(() => {
   const origin = requestUrl?.origin
   if (!origin || origin.includes('localhost') || origin.includes('127.0.0.1')) return SITE_ORIGIN
   return origin
 })
-
 const c = computed(() => catalogFor(props.locale))
 const seoLinks = computed(() => buildPrimalCutAlternates('/', props.locale, siteOrigin.value))
-
 const jsonLdString = computed(() =>
   JSON.stringify(
     buildPrimalCutJsonLd({
@@ -42,7 +38,6 @@ const jsonLdString = computed(() =>
     }),
   ).replace(/</g, '\\u003c'),
 )
-
 useHead(() => ({
   htmlAttrs: { lang: props.locale },
   title: c.value.landing.metaTitle,

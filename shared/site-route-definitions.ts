@@ -1,15 +1,11 @@
 // 素裁 PrimalCut 公开官网 10 语言路径路由、单跳 301 归一化、边缘缓存洁净度、Hreflang 矩阵与 Schema.org 结构化数据契约。
 // 纯函数无外部依赖：供服务端中间件、前端视图与裸 Node 单测直接导入。
-
 import { LANGUAGES } from './language'
-
 export const SITE_ORIGIN = 'https://primal-cut.if9.cool'
 export const IF9_ORIGIN = 'https://if9.cool'
-
 export const SITE_LOCALES = LANGUAGES
 export type SiteLocale = (typeof SITE_LOCALES)[number]
 export const SITE_DEFAULT_LOCALE: SiteLocale = 'en'
-
 export const SITE_LOCALE_SEGMENTS: Readonly<Record<SiteLocale, string>> = {
   'en': '',
   'de': 'de',
@@ -22,7 +18,6 @@ export const SITE_LOCALE_SEGMENTS: Readonly<Record<SiteLocale, string>> = {
   'zh-CN': 'zh-cn',
   'zh-TW': 'zh-tw',
 }
-
 const SEGMENT_TO_SITE_LOCALE: Readonly<Record<string, SiteLocale>> = {
   'en': 'en',
   'de': 'de',

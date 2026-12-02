@@ -3,6 +3,7 @@ import { Buffer } from 'buffer'
 // @ts-ignore
 import UZIP from 'png2icons/lib/UZIP'
 import { renderIcon } from './icon-canvas'
+import { uniqueFilename } from './export-names'
 
 export const PNG_SIZES = {
   extension: [16, 48, 128],
@@ -28,12 +29,13 @@ export async function exportIcon(file: File, image: ImageBitmap, options: IconOp
   }
 
   const zip = new JSZip()
+  const names = new Set<string>()
   const extension = options.preset === 'extension'
-  if (extension) zip.file('icon.png', file)
+  if (extension) zip.file(uniqueFilename('icon.png', names), file)
   for (const size of PNG_SIZES[options.preset]) {
     signal.throwIfAborted()
     const blob = await renderIcon(image, size, 0, options.rounded)
-    zip.file(extension ? `icon${size}.png` : `icon_${size}x${size}.png`, blob)
+    zip.file(uniqueFilename(extension ? `icon${size}.png` : `icon_${size}x${size}.png`, names), blob)
   }
   return zip.generateAsync({ type: 'blob' })
 }

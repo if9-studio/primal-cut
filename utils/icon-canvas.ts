@@ -1,4 +1,5 @@
 import { validImageDimensions } from './image-limits'
+import { squirclePath } from './squircle'
 
 export async function renderIcon(image: ImageBitmap, innerSize: number, pad: number, withRoundedCorners: boolean) {
   const size = innerSize + 2 * pad
@@ -22,14 +23,8 @@ export async function renderIcon(image: ImageBitmap, innerSize: number, pad: num
 
     if (withRoundedCorners) {
       ctx.globalCompositeOperation = 'destination-in'
-      ctx.beginPath()
       const r = Math.min(w, h) * 0.2237
-      ctx.moveTo(x + r, y)
-      ctx.arcTo(x + w, y, x + w, y + h, r)
-      ctx.arcTo(x + w, y + h, x, y + h, r)
-      ctx.arcTo(x, y + h, x, y, r)
-      ctx.arcTo(x, y, x + w, y, r)
-      ctx.closePath()
+      squirclePath(ctx, x, y, w, h, r)
       ctx.fillStyle = '#000000'
       ctx.fill()
       ctx.globalCompositeOperation = 'source-over'

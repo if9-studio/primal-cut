@@ -11,7 +11,6 @@ import { parsePublicSeoPath, siteLocalePath, type PublicBarePath } from '~~/shar
 import { useI18n } from '~/composables/useI18n'
 import UiIcon from './UiIcon.vue'
 import LocaleSelectMenu from './LocaleSelectMenu.vue'
-
 const props = withDefaults(defineProps<{
   locale?: Language
   barePath?: PublicBarePath
@@ -26,10 +25,8 @@ const props = withDefaults(defineProps<{
   includeAuto: false,
   fullWidth: false,
 })
-
 const route = useRoute()
 const { t, currentLang, languagePreference, setLanguage } = useI18n(() => props.locale)
-
 const open = ref(false)
 const rootRef = ref<HTMLElement | null>(null)
 
