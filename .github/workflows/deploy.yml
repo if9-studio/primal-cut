@@ -1,0 +1,35 @@
+name: Deploy
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '可选：指定纯数字版本号（或 rollback:X.Y.Z 执行不可变回滚）'
+        required: false
+        type: string
+      breaking_db:
+        description: '本次前向发布是否含破坏性 D1 迁移（推进回滚下限水位）'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ${{ github.repository }}-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    uses: if9-studio/.github/.github/workflows/web-deploy.yml@main
+    with:
+      site_url: https://primal-cut.if9.cool
+      verify_script: check
+      version: ${{ inputs.version || '' }}
+      breaking_db: ${{ inputs.breaking_db || false }}
+      cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    secrets: inherit

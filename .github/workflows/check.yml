@@ -1,0 +1,40 @@
+name: Check
+
+on:
+  pull_request:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Detect Node version
+        id: node_ver
+        run: |
+          if [ -f .node-version ]; then echo "use_file=true" >> "$GITHUB_OUTPUT"; else echo "use_file=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v5
+        if: steps.node_ver.outputs.use_file == 'true'
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - uses: actions/setup-node@v5
+        if: steps.node_ver.outputs.use_file != 'true'
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build:cloudflare
